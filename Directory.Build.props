@@ -4,7 +4,10 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Invariant mode drops ICU, which on Windows is what maps IANA zone ids (America/New_York) to
+         Windows zones; without it every time-zone-aware schedule silently falls back to UTC. Linux/macOS
+         read the tz database directly, so the slim invariant build stays there (containers, CI). -->
+    <InvariantGlobalization Condition="'$(OS)' != 'Windows_NT'">true</InvariantGlobalization>
   </PropertyGroup>
 
 </Project>

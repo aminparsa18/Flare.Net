@@ -1,0 +1,11 @@
+# Normalize to LF in the repo; keep files that are embedded, executed or hashed as LF in the
+# working tree too, so a Windows checkout (core.autocrlf=true) doesn't turn them into CRLF.
+* text=auto
+*.sh text eol=lf
+*.sql text eol=lf
+*.xml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.template text eol=lf
+*.slnx text eol=lf
+Dockerfile* text eol=lf

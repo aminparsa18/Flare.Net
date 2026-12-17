@@ -75,6 +75,8 @@ public sealed class IdentityTestDatabase : IAsyncLifetime
         // SQLite WAL mode leaves -wal/-shm sidecar files alongside the main db file -
         // best-effort cleanup, not load-bearing (TestSupport files living in the OS temp
         // dir get swept eventually regardless).
+        // Windows won't delete a file a pooled connection still holds open.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         foreach (var path in new[] { _dbPath, _dbPath + "-wal", _dbPath + "-shm" })
         {
             if (File.Exists(path))

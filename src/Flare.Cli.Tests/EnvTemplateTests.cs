@@ -23,7 +23,7 @@ public class EnvTemplateTests
 
         Assert.DoesNotContain("{{", env);
         var passwords = new[] { "CLICKHOUSE_PASSWORD", "FLARE_CH_INGEST_PASSWORD", "FLARE_CH_QUERY_PASSWORD", "FLARE_CH_APP_PASSWORD" }
-            .Select(key => Regex.Match(env, $"(?m)^{key}=(\\S+)$").Groups[1].Value)
+            .Select(key => Regex.Match(env, $"(?m)^{key}=(\\S+)\\r?$").Groups[1].Value)
             .ToArray();
         Assert.All(passwords, p => Assert.Matches("^[A-Za-z0-9]{32}$", p));
         Assert.Equal(passwords.Length, passwords.Distinct().Count());

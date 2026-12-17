@@ -28,6 +28,7 @@ public class IdentityDbConnectionFactoryTests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(root, recursive: true);
         }
     }

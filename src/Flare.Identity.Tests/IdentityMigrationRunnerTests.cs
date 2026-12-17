@@ -228,6 +228,8 @@ public class IdentityMigrationRunnerTests : IAsyncLifetime
         }
         finally
         {
+            // Windows won't delete a file a pooled connection still holds open.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             foreach (var path in new[] { dbPath, dbPath + "-wal", dbPath + "-shm" })
             {
                 if (File.Exists(path))
@@ -258,6 +260,8 @@ public class IdentityMigrationRunnerTests : IAsyncLifetime
         }
         finally
         {
+            // Windows won't delete a file a pooled connection still holds open.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             foreach (var path in new[] { dbPath, dbPath + "-wal", dbPath + "-shm" })
             {
                 if (File.Exists(path))
