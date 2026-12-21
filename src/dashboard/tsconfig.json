@@ -20,5 +20,6 @@
 		"src/**/*.ts",
 		"src/**/*.svelte"
 	],
-	"exclude": ["node_modules/**"]
+	"exclude": ["node_modules/**"],
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
 }
