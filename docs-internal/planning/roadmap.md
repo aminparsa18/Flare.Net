@@ -178,7 +178,8 @@ folders are where "what happened and why" actually lives.
 - **Docs site (https://aminparsa18.github.io/Flare.Net/) follow-ups.** Built by `scripts/build-docs-site.py` (docfx, one site per language).
   - **Flare.Maui in the API reference** (`/api/` has Flare.OpenTelemetry and Flare.Aspire). Its entry point `UseFlare` is
     only compiled for the android/ios targets, so the docs workflow would need the MAUI workloads to build it.
-  - **Versioned docs** (`/v0.7/` beside latest), once people run older releases and need matching docs.
+  - **Versioned docs** (`/v0.7/` beside latest), once people run older releases and need matching docs. docfx 2.82's built-in
+    version selector covers the UI: build each version into its folder and list them in `versions.json`, like `locales` in `main.js`.
   - **Custom domain** (e.g. `docs.<domain>`), if the marketing site gets one. Add a `robots.txt` pointing at each language's
     `sitemap.xml` then: crawlers only read it at the host root, and `aminparsa18.github.io/` isn't served by this repo.
   - **Search engine setup**: submit each language's `sitemap.xml` (`/sitemap.xml`, `/ru/sitemap.xml`, ...) to Google Search Console;
