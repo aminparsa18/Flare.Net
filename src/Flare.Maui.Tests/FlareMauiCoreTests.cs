@@ -387,8 +387,12 @@ public class EndToEndTests
         {
             FlareMaui.EnableDiskRetry(dir);
             Assert.True(Directory.Exists(dir));
+            if (!OperatingSystem.IsWindows())
+                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(dir));
             Assert.Equal("disk", Environment.GetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY"));
             Assert.Equal(dir, Environment.GetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_DIRECTORY_PATH"));
+            // Only Android turns the exporter's permission check off
+            Assert.Null(Environment.GetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS"));
         }
         finally
         {
