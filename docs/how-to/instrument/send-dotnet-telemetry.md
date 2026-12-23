@@ -63,6 +63,7 @@ builder.AddFlareTelemetry(o =>
 | `ServiceName`, `ServiceVersion` | the app's existing resource | The `service.name` and `service.version` attributes. |
 | `TraceSampleRatio` | `1` | Fraction of new traces to keep, from 0 to 1. |
 | `RetryFailedExports` | `true` | Retry failed exports in memory. See [Retry failed exports](#retry-failed-exports). |
+| `ReportDroppedTelemetry` | `false` | Export the SDK's counts of spans and log records it dropped. See [See telemetry the app dropped](#see-telemetry-the-app-dropped). |
 | `InstrumentAspNetCore`, `InstrumentHttpClient`, `InstrumentRuntime` | `true` | Turn a built-in instrumentation off. |
 | `ActivitySources`, `Meters` | empty | Names of your own `ActivitySource` and `Meter` instances to export. |
 
@@ -134,6 +135,30 @@ straight away, so in-memory retry only saves a throttled batch in the last few
 seconds of a minute. If throttled batches must survive, use disk retry, or raise the
 exporters' timeout with `OTEL_EXPORTER_OTLP_TIMEOUT` (milliseconds), knowing that the
 export thread waits that long too.
+
+## See telemetry the app dropped
+
+When spans or log records are missing, they may never have left the app: the
+OpenTelemetry SDK's batch processors drop records when their queue is full
+(2,048 by default) and after the app has started shutting down. Turn on
+`ReportDroppedTelemetry` (or `Flare__ReportDroppedTelemetry=true`) and the helper
+exports the SDK's own counters for this, from its `otel.sdk.experimental` meter:
+
+```csharp
+builder.AddFlareTelemetry(o => o.ReportDroppedTelemetry = true);
+```
+
+The **Ingestion** page then lists, under **Dropped in the app**, each service that
+reports them, with how many spans and log records were handed to the exporter and
+how many were dropped because the queue was full or after shutdown, over the
+page's time window. An app that doesn't report them isn't listed.
+
+The counts stop at the exporter. A batch the exporter sent but Flare.Ingest
+rejected shows on the same page under the signal's errors, and a batch lost to a
+failed export isn't counted anywhere. The SDK marks these metrics experimental, so
+their names can change in a later OpenTelemetry release. Apps using the SDK
+without this package get the same table by adding the meter themselves:
+`metrics.AddMeter("otel.sdk.experimental")`.
 
 ## Use it next to other exporters
 

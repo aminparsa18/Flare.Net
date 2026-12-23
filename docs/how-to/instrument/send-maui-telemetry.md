@@ -31,6 +31,8 @@ builder.UseMauiApp<App>()
 
 Add your own `ActivitySource` and `Meter` names to `o.AdditionalSources` and `o.AdditionalMeters`, and call `FlareMaui.RecordException(ex)` for exceptions you handle. Native crashes are reported on the next launch ([details](#report-native-crashes)); Windows is not covered yet. The rest of this page, from [Use OTLP/HTTP](#use-otlphttp-not-grpc), shows the equivalent hand-wired OpenTelemetry setup, which you need only if you want full control; [Ingest keys](#ingest-keys), local-development and Limits apply to both.
 
+Set `o.ReportDroppedTelemetry = true` to also export the OpenTelemetry SDK's counts of spans and log records the app dropped before sending them (a full queue, or after shutdown); the Ingestion page shows them under **Dropped in the app**. See [See telemetry the app dropped](send-dotnet-telemetry.md#see-telemetry-the-app-dropped) for what they cover. It needs `ExportMetrics`, which is on by default.
+
 ## Use OTLP/HTTP, not gRPC
 
 gRPC is unreliable on iOS and Android, so export with the `HttpProtobuf`

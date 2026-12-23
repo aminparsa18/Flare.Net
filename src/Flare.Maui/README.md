@@ -56,6 +56,8 @@ User feedback: `await FlareFeedback.PromptAsync(page)` shows a "report a problem
 the session id and appears in the Sessions > Feedback inbox ([ADR-0193](../../docs-internal/adr/0193-maui-user-feedback.md)).
 
 Your own spans and metrics: add the source/meter name to `o.AdditionalSources` / `o.AdditionalMeters`.
+`o.ReportDroppedTelemetry = true` also exports the SDK's counts of spans and log records the app dropped before sending
+(experimental `otel.sdk.experimental` meter), shown on the Ingestion page under "Dropped in the app".
 `FlareMaui.RecordException(ex)` reports an exception you handled. `FlareMaui.Tracing` and `.Metering` expose the
 providers.
 

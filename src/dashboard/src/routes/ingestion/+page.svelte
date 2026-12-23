@@ -12,6 +12,7 @@
 	import PipelineFlushHealthTable from '#lib/components/ingestion/PipelineFlushHealthTable.svelte';
 	import ArchiveStatusCard from '#lib/components/telemetry-export/ArchiveStatusCard.svelte';
 	import PipelineServiceBreakdown from '#lib/components/ingestion/PipelineServiceBreakdown.svelte';
+	import ClientDropsTable from '#lib/components/ingestion/ClientDropsTable.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 
 	const ingestion = ingestionContext.set(new IngestionState());
@@ -51,6 +52,7 @@
 			<PipelineFlushHealthTable />
 			<ArchiveStatusCard />
 			<PipelineServiceBreakdown />
+			<ClientDropsTable />
 		</div>
 	</div>
 </div>

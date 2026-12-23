@@ -61,6 +61,7 @@ builder.AddFlareTelemetry(o =>
 | `ServiceName`、`ServiceVersion` | 应用现有的资源 | `service.name` 和 `service.version` 属性。 |
 | `TraceSampleRatio` | `1` | 保留新追踪的比例，取值 0 到 1。 |
 | `RetryFailedExports` | `true` | 在内存中重试失败的导出。参见[重试失败的导出](#重试失败的导出)。 |
+| `ReportDroppedTelemetry` | `false` | 导出 SDK 对其丢弃的 span 和日志记录的计数。参见[查看应用丢弃的遥测数据](#查看应用丢弃的遥测数据)。 |
 | `InstrumentAspNetCore`、`InstrumentHttpClient`、`InstrumentRuntime` | `true` | 关闭某个内置插桩。 |
 | `ActivitySources`、`Meters` | 空 | 要导出的你自己的 `ActivitySource` 和 `Meter` 名称。 |
 
@@ -110,6 +111,18 @@ builder.AddFlareTelemetry("http://flare:4317", apiKey);
 - **以您自己的值为准。** 把 `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY` 设为 `disk`（并设置 `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_DIRECTORY_PATH`）可把失败的批次保存到磁盘，设为空值则关闭重试。`o.RetryFailedExports = false`（或 `Flare__RetryFailedExports=false`）同样不开启重试。
 
 重试的等待时间不会超过导出超时（默认 10 秒）。这对[摄取密钥限制](../admin/configure-authentication.zh-CN.md#摄取-api-密钥)很重要：密钥超过每分钟上限时，Flare 会要求应用等到下一分钟；超过每日上限时则等到 UTC 午夜。如果需要等待的时间超过剩余时间，批次会立即被丢弃，因此内存重试只能在一分钟的最后几秒挽救被限流的批次。如果被限流的批次必须保留，请使用磁盘重试，或用 `OTEL_EXPORTER_OTLP_TIMEOUT`（毫秒）调大导出器的超时，但导出线程也会等待同样长的时间。
+
+## 查看应用丢弃的遥测数据
+
+缺少 span 或日志记录时，它们可能根本没有离开应用：OpenTelemetry SDK 的批处理器在队列已满（默认 2048）时以及应用开始关闭后会丢弃记录。开启 `ReportDroppedTelemetry`（或设置 `Flare__ReportDroppedTelemetry=true`），该辅助方法就会导出 SDK 为此记录的计数器，来自其 `otel.sdk.experimental` meter：
+
+```csharp
+builder.AddFlareTelemetry(o => o.ReportDroppedTelemetry = true);
+```
+
+之后，**摄取**页面的**应用内丢弃**部分会列出每个上报这些计数的服务：在页面所选时间窗口内，有多少 span 和日志记录交给了导出器，又有多少因队列已满或在关闭后被丢弃。不上报这些计数的应用不会列出。
+
+计数止于导出器。导出器已发送但被 Flare.Ingest 拒绝的批次会显示在同一页面该信号的错误中，而因导出失败丢失的批次不会被计入任何地方。SDK 将这些指标标记为实验性，因此其名称可能在之后的 OpenTelemetry 版本中改变。不使用本包、直接使用 SDK 的应用，自行添加该 meter 即可得到同样的表格：`metrics.AddMeter("otel.sdk.experimental")`。
 
 ## 与其他导出器一起使用
 

@@ -13,4 +13,5 @@ namespace Flare.Api.Json;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(PipelineStatsResponse))]
+[JsonSerializable(typeof(ClientDropsResponse))]
 public sealed partial class PipelineJsonContext : JsonSerializerContext;

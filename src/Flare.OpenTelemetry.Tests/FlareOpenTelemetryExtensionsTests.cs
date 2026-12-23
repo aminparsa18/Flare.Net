@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
@@ -164,5 +166,43 @@ public class FlareOpenTelemetryExtensionsTests
         builder.AddFlareTelemetry(o => o.RetryFailedExports = false);
 
         Assert.Null(builder.Configuration[FlareOpenTelemetryExtensions.RetryKey]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReportDroppedTelemetry_exports_the_sdk_processor_counters_only_when_on(bool report)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        var source = new ActivitySource("flare.tests.drops." + Guid.NewGuid());
+        var spans = new List<Activity>();
+        var metrics = new List<Metric>();
+
+        builder.AddFlareTelemetry(o =>
+        {
+            // Port 1 on loopback refuses at once, so the package's own OTLP exporters fail fast
+            // when the providers flush; nothing leaves the machine.
+            o.Endpoint = new Uri("http://127.0.0.1:1");
+            o.RetryFailedExports = false;
+            o.InstrumentAspNetCore = false;
+            o.InstrumentHttpClient = false;
+            o.InstrumentRuntime = false;
+            o.ReportDroppedTelemetry = report;
+        });
+        builder.Services.ConfigureOpenTelemetryTracerProvider(t => t
+            .AddSource(source.Name)
+            .AddProcessor(new BatchActivityExportProcessor(new InMemoryExporter<Activity>(spans))));
+        builder.Services.ConfigureOpenTelemetryMeterProvider(m => m.AddInMemoryExporter(metrics));
+
+        using var provider = builder.Services.BuildServiceProvider();
+        var tracer = provider.GetRequiredService<TracerProvider>();
+        var meter = provider.GetRequiredService<MeterProvider>();
+
+        source.StartActivity("work")?.Dispose();
+        tracer.ForceFlush();
+        meter.ForceFlush();
+
+        Assert.Single(spans);
+        Assert.Equal(report, metrics.Any(m => m.Name == "otel.sdk.processor.span.processed"));
     }
 }

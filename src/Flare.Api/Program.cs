@@ -457,6 +457,7 @@ builder.Services.Configure<ProfileEventPipelineOptions>(builder.Configuration.Ge
 builder.Services.AddSingleton<PipelineStreamKeys>();
 
 builder.Services.AddSingleton<IPipelineQueryService, PipelineQueryService>();
+builder.Services.AddSingleton<IClientDropsQueryService, ClientDropsQueryService>();
 builder.Services.Configure<LiveTailOptions>(builder.Configuration.GetSection(LiveTailOptions.SectionName));
 builder.Services.AddSingleton<PushSocketLimiter>();
 builder.Services.AddSingleton<LogTailBroadcaster>();

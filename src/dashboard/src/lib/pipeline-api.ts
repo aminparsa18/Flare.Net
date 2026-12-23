@@ -15,6 +15,7 @@ import type { PipelineStreamHealth as GeneratedPipelineStreamHealth } from '#lib
 import type { PipelineFlushHealth as GeneratedPipelineFlushHealth } from '#lib/generated/memorypack/PipelineFlushHealth.ts';
 import type { PipelineServiceBreakdown as GeneratedPipelineServiceBreakdown } from '#lib/generated/memorypack/PipelineServiceBreakdown.ts';
 import type { PipelineServiceEntry as GeneratedPipelineServiceEntry } from '#lib/generated/memorypack/PipelineServiceEntry.ts';
+import { ClientDropsResponse as GeneratedClientDropsResponse } from '#lib/generated/memorypack/ClientDropsResponse.ts';
 
 export interface PipelineStreamHealth {
 	signal: IngestionSignal;
@@ -121,5 +122,43 @@ export async function getPipelineStats(minutes: number, signal?: AbortSignal): P
 		streams: (dto.streams ?? []).map((s) => toPipelineStreamHealth(s!)),
 		flushWorkers: (dto.flushWorkers ?? []).map((f) => toPipelineFlushHealth(f!)),
 		serviceBreakdowns: (dto.serviceBreakdowns ?? []).map((b) => toPipelineServiceBreakdown(b!))
+	};
+}
+
+// GET /api/ingestion/client-drops - spans/log records each app's OpenTelemetry SDK dropped
+// before sending (its batch processors' own counters; only apps that opted in report them).
+// Separate from /api/ingestion/pipeline: that one is a Redis snapshot, this one a ClickHouse scan.
+
+export interface ClientDropsEntry {
+	serviceName: string;
+	signal: IngestionSignal;
+	processed: number;
+	queueFull: number;
+	alreadyShutdown: number;
+}
+
+export interface ClientDropsResponse {
+	windowMinutes: number;
+	entries: ClientDropsEntry[];
+}
+
+export async function getClientDrops(minutes: number, signal?: AbortSignal): Promise<ClientDropsResponse> {
+	const res = await apiFetch(`${API_BASE_URL}/api/ingestion/client-drops?minutes=${minutes}`, { headers: memoryPackAcceptHeaders(), signal });
+	if (!res.ok) {
+		throw new Error(`GET /api/ingestion/client-drops failed: ${res.status} ${res.statusText}`);
+	}
+	const dto = GeneratedClientDropsResponse.deserialize(await res.arrayBuffer());
+	if (dto == null) {
+		throw new Error('Empty response body decoding ClientDropsResponse.');
+	}
+	return {
+		windowMinutes: dto.windowMinutes,
+		entries: (dto.entries ?? []).map((e) => ({
+			serviceName: e!.serviceName ?? '',
+			signal: ingestionSignalToString(e!.signal),
+			processed: Number(e!.processed),
+			queueFull: Number(e!.queueFull),
+			alreadyShutdown: Number(e!.alreadyShutdown)
+		}))
 	};
 }

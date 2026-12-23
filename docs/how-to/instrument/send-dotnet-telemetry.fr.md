@@ -65,6 +65,7 @@ builder.AddFlareTelemetry(o =>
 | `ServiceName`, `ServiceVersion` | la ressource existante de l'application | Les attributs `service.name` et `service.version`. |
 | `TraceSampleRatio` | `1` | Fraction des nouvelles traces à conserver, de 0 à 1. |
 | `RetryFailedExports` | `true` | Réessaie en mémoire les exports en échec. Voir [Réessayer les exports en échec](#réessayer-les-exports-en-échec). |
+| `ReportDroppedTelemetry` | `false` | Exporte les compteurs du SDK pour les spans et les enregistrements de journal qu'il a abandonnés. Voir [Voir la télémétrie perdue côté application](#voir-la-télémétrie-perdue-côté-application). |
 | `InstrumentAspNetCore`, `InstrumentHttpClient`, `InstrumentRuntime` | `true` | Désactive une instrumentation intégrée. |
 | `ActivitySources`, `Meters` | vide | Noms de vos propres `ActivitySource` et `Meter` à exporter. |
 
@@ -144,6 +145,34 @@ en mémoire ne sauve donc un lot limité que dans les dernières secondes d'une 
 Si ces lots doivent survivre, utilisez les nouvelles tentatives sur disque, ou
 augmentez le délai des exportateurs avec `OTEL_EXPORTER_OTLP_TIMEOUT`
 (en millisecondes), en sachant que le thread d'export attendra aussi longtemps.
+
+## Voir la télémétrie perdue côté application
+
+Quand des spans ou des enregistrements de journal manquent, il se peut qu'ils
+n'aient jamais quitté l'application : les processeurs par lots du SDK
+OpenTelemetry abandonnent des enregistrements quand leur file est pleine (2 048
+par défaut) et une fois l'arrêt de l'application commencé. Activez
+`ReportDroppedTelemetry` (ou `Flare__ReportDroppedTelemetry=true`) et l'assistant
+exporte les compteurs que le SDK tient pour cela, issus de son meter
+`otel.sdk.experimental` :
+
+```csharp
+builder.AddFlareTelemetry(o => o.ReportDroppedTelemetry = true);
+```
+
+La page **Ingestion** liste alors, sous **Abandonné dans l'application**, chaque
+service qui les envoie, avec le nombre de spans et d'enregistrements de journal
+remis à l'exportateur et le nombre abandonné parce que la file était pleine ou
+après l'arrêt, sur la fenêtre de temps de la page. Une application qui ne les
+envoie pas n'apparaît pas.
+
+Les compteurs s'arrêtent à l'exportateur. Un lot envoyé par l'exportateur mais
+refusé par Flare.Ingest apparaît sur la même page parmi les erreurs du signal, et
+un lot perdu par un export en échec n'est compté nulle part. Le SDK marque ces
+métriques comme expérimentales : leurs noms peuvent changer dans une version
+ultérieure d'OpenTelemetry. Une application qui utilise le SDK sans ce paquet
+obtient le même tableau en ajoutant elle-même le meter :
+`metrics.AddMeter("otel.sdk.experimental")`.
 
 ## L'utiliser avec d'autres exportateurs
 

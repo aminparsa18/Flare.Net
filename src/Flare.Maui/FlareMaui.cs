@@ -19,6 +19,9 @@ public static class FlareMaui
     /// <summary>Name of the <see cref="ActivitySource"/> the package's own spans use.</summary>
     public const string SourceName = "Flare.Maui";
 
+    /// <summary>The OpenTelemetry SDK's self-observability meter, exported when <see cref="FlareMauiOptions.ReportDroppedTelemetry"/> is on.</summary>
+    internal const string SdkSelfObservabilityMeter = "otel.sdk.experimental";
+
     internal static readonly ActivitySource Source = new(SourceName);
 
     private static UnhandledExceptionReporter? _reporter;
@@ -198,6 +201,8 @@ public static class FlareMaui
         {
             var metrics = Sdk.CreateMeterProviderBuilder().SetResourceBuilder(resource);
             foreach (var m in options.AdditionalMeters) metrics.AddMeter(m);
+            // Experimental SDK meter name, same as Flare.OpenTelemetry's: re-check it on each SDK bump.
+            if (options.ReportDroppedTelemetry) metrics.AddMeter(SdkSelfObservabilityMeter);
             if (options.InstrumentHttpClient) metrics.AddHttpClientInstrumentation();
             metrics.AddOtlpExporter(o => ConfigureExporter(o, options, "metrics"));
             Metering = metrics.Build();
