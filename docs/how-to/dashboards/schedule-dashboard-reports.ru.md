@@ -27,7 +27,7 @@ docker compose up -d --build alert-worker
 | `Reports__DashboardUrl` | URL дашборда так, как его видит браузер. Если не задан, берётся `Alerting__PublicUrl`. |
 | `Reports__ApiUrl` | URL API так, как его видит дашборд, то же значение, что и `PUBLIC_API_URL` дашборда. |
 | `Reports__ChromiumPath` | Исполняемый файл Chromium или Chrome. В образе Compose не нужен: в нём есть собственный Chromium от Playwright. |
-| `Reports__BrowserWsEndpoint` | Сервер Playwright, к которому подключаться вместо запуска локального Chromium. |
+| `Reports__BrowserWsEndpoint` | Сервер Playwright, к которому подключаться вместо запуска локального Chromium. На нём должна быть та же версия Playwright, что и у воркера (1.66.1), иначе подключение отклоняется. |
 | `Reports__PollInterval` | Как часто искать расписания, срок которых настал. По умолчанию 30 секунд. |
 | `Reports__RenderTimeout` | Максимальная длительность одного рендера. По умолчанию 2 минуты. |
 | `Reports__SettleDelay` | Дополнительное ожидание, чтобы графики дорисовались после того, как страница затихла. По умолчанию 3 секунды. |

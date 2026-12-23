@@ -27,7 +27,7 @@ docker compose up -d --build alert-worker
 | `Reports__DashboardUrl` | L'URL du tableau de bord telle que le navigateur l'atteint. Se rabat sur `Alerting__PublicUrl`. |
 | `Reports__ApiUrl` | L'URL de l'API telle que le tableau de bord l'atteint, la même valeur que `PUBLIC_API_URL` du tableau de bord. |
 | `Reports__ChromiumPath` | Un exécutable Chromium ou Chrome. Inutile dans l'image Compose : elle embarque le Chromium de Playwright. |
-| `Reports__BrowserWsEndpoint` | Un serveur Playwright auquel se connecter au lieu de lancer un Chromium local. |
+| `Reports__BrowserWsEndpoint` | Un serveur Playwright auquel se connecter au lieu de lancer un Chromium local. Il doit exécuter la même version de Playwright que le worker (1.66.1), sinon la connexion est refusée. |
 | `Reports__PollInterval` | Fréquence de recherche des planifications échues. 30 secondes par défaut. |
 | `Reports__RenderTimeout` | Durée maximale d'un rendu. 2 minutes par défaut. |
 | `Reports__SettleDelay` | Attente supplémentaire pour que les graphiques finissent de se dessiner une fois la page calme. 3 secondes par défaut. |

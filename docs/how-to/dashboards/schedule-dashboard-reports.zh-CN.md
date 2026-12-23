@@ -27,7 +27,7 @@ docker compose up -d --build alert-worker
 | `Reports__DashboardUrl` | 浏览器访问仪表板所用的 URL。未设置时回退到 `Alerting__PublicUrl`。 |
 | `Reports__ApiUrl` | 仪表板访问 API 所用的 URL，与仪表板的 `PUBLIC_API_URL` 相同。 |
 | `Reports__ChromiumPath` | Chromium 或 Chrome 可执行文件。Compose 镜像无需设置：其中自带 Playwright 的 Chromium。 |
-| `Reports__BrowserWsEndpoint` | 要连接的 Playwright 服务器，用来代替启动本地 Chromium。 |
+| `Reports__BrowserWsEndpoint` | 要连接的 Playwright 服务器，用来代替启动本地 Chromium。它必须与 worker 运行相同的 Playwright 版本（1.66.1），否则连接会被拒绝。 |
 | `Reports__PollInterval` | 查找到期计划的频率。默认 30 秒。 |
 | `Reports__RenderTimeout` | 单次渲染的最长时间。默认 2 分钟。 |
 | `Reports__SettleDelay` | 页面安静后，为让图表绘制完成而额外等待的时间。默认 3 秒。 |

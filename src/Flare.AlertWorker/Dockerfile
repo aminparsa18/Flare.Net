@@ -55,6 +55,13 @@ WORKDIR /app
 # Flare.Api/Dockerfile's own libldap2 requirement was.
 COPY --from=build /app .
 
+# The Playwright driver's bundled Node (in .playwright/node, in every image) needs libatomic.so.1 since
+# Microsoft.Playwright 1.66, and the aspnet base image doesn't carry it. Without it the Chromium install below fails
+# with exit 127, and so does every report render at runtime, BrowserWsEndpoint included (the driver always runs locally).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Scheduled dashboard reports (ADR-0142) render in a headless Chromium. It is off the default image so the
 # worker stays small; build with `--build-arg INSTALL_CHROMIUM=true` (docker-compose.yml's FLARE_REPORTS_CHROMIUM)
 # to add it, then set Reports__Enabled=true. This uses the Chromium Playwright itself downloads (the driver ships
@@ -62,7 +69,8 @@ COPY --from=build /app .
 ARG INSTALL_CHROMIUM=false
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN if [ "$INSTALL_CHROMIUM" = "true" ]; then \
-        /app/.playwright/node/linux-x64/node /app/.playwright/package/cli.js install --with-deps chromium \
+        apt-get update \
+        && /app/.playwright/node/linux-x64/node /app/.playwright/package/cli.js install --with-deps chromium \
         && apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji \
         && rm -rf /var/lib/apt/lists/*; \
     fi
