@@ -7,7 +7,8 @@ runs docfx on each one:
 
 - One site per language: English at the site root, translations under /ru/, /fr/,
   /zh-CN/. A translated page `foo.ru.md` is staged as `foo.md`, so every language
-  site has the same URLs (the language picker in docs/site/template relies on it).
+  site has the same URLs (docfx's locale selector, configured in docs/site/template,
+  relies on it to keep the reader on the same page).
   A page with no translation falls back to the English text.
 - docs/README.<lang>.md's "All pages" list is turned into the navigation: each
   **bold** group is a navbar section with its own toc.yml and a generated landing

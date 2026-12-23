@@ -1,6 +1,7 @@
 // docfx "modern" template extension for the Flare docs site (built by scripts/build-docs-site.py).
 // Each language is its own docfx site: English at the site root, translations in /ru/, /fr/,
-// /zh-CN/, with identical page paths, so switching language keeps the reader on the same page.
+// /zh-CN/, with identical page paths. docfx's built-in locale selector (`locales`, docfx 2.82+)
+// switches between them and keeps the reader on the same page.
 
 const GITHUB = 'https://github.com/aminparsa18/Flare.Net';
 const LANGS = [
@@ -21,22 +22,6 @@ function context() {
   return { current, siteRoot, page };
 }
 
-function addLanguagePicker({ current, siteRoot, page }) {
-  const host = document.querySelector('#navpanel') ?? document.querySelector('header nav');
-  if (!host) return;
-  const select = document.createElement('select');
-  select.className = 'form-select form-select-sm flare-lang';
-  select.setAttribute('aria-label', 'Language');
-  select.style.width = 'auto';
-  select.style.marginInlineStart = '0.75rem';
-  for (const l of LANGS) select.add(new Option(l.label, l.code, false, l.code === current.code));
-  select.addEventListener('change', () => {
-    const target = LANGS.find((l) => l.code === select.value);
-    location.href = new URL(target.dir + page + location.hash, siteRoot).href;
-  });
-  host.appendChild(select);
-}
-
 function addEditLink({ current, page }) {
   const article = document.querySelector('article');
   if (!article || !page.endsWith('.html')) return;
@@ -54,11 +39,12 @@ function addEditLink({ current, page }) {
   article.appendChild(a);
 }
 
+const ctx = context();
+
 export default {
   iconLinks: [{ icon: 'github', href: GITHUB, title: 'GitHub' }],
-  start: () => {
-    const ctx = context();
-    addLanguagePicker(ctx);
-    addEditLink(ctx);
-  },
+  // Absolute URLs from the page's own location, so the selector works both on GitHub Pages
+  // (under /Flare.Net/) and in a local `docfx serve` (at /).
+  locales: LANGS.map((l) => ({ label: l.label, url: new URL(l.dir, ctx.siteRoot).href })),
+  start: () => addEditLink(ctx),
 };
