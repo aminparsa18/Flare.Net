@@ -1,5 +1,6 @@
 using System.Reflection;
 using Flare.Cli.Commands;
+using Flare.Cli.Internal;
 using Spectre.Console.Cli;
 
 var app = new CommandApp();
@@ -13,6 +14,7 @@ app.Configure(config =>
         ?? typeof(Program).Assembly.GetName().Version?.ToString()
         ?? "unknown";
     config.SetApplicationVersion(version);
+    config.SetHelpProvider(new DocsLinkHelpProvider(config.Settings));
 
     config.AddCommand<StartCommand>("start")
         .WithDescription("Start the standing Flare stack (first run also initializes ~/.flare/).");
@@ -40,10 +42,11 @@ app.Configure(config =>
         .WithDescription("List discoverable metrics (filterable by service/since).");
     config.AddCommand<MetricCommand>("metric")
         .WithDescription("Chart one metric as ASCII sparklines.");
-    // Branches: no top-level `.WithDescription` (IBranchConfigurator doesn't expose one) -
-    // each leaf command's own description carries the documentation instead.
+    // Branches: the lambda's IConfigurator<T> sets the branch's own description (`SetDescription`),
+    // which `flare --help` shows in its COMMANDS list.
     config.AddBranch("alerts", alerts =>
     {
+        alerts.SetDescription("List, test, acknowledge and export alert rules.");
         alerts.AddCommand<AlertsListCommand>("list")
             .WithDescription("List saved alert rules.");
         alerts.AddCommand<AlertsHistoryCommand>("history")
@@ -65,6 +68,7 @@ app.Configure(config =>
     });
     config.AddBranch("config", configBranch =>
     {
+        configBranch.SetDescription("Export or import Flare's configuration (alerts, channels, SLOs, pipeline rules, ...) as one JSON file.");
         configBranch.AddCommand<ConfigExportCommand>("export")
             .WithDescription("Export alerts, channels, SLOs, pipeline rules, maintenance windows, metric attribute rules and ingest-key limits as one portable JSON file (by-name references, credentials as ${ENV_VAR}).");
         configBranch.AddCommand<ConfigApplyCommand>("apply")
@@ -72,6 +76,7 @@ app.Configure(config =>
     });
     config.AddBranch("apikey", apikey =>
     {
+        apikey.SetDescription("Create and restrict ingest API keys.");
         apikey.AddCommand<ApiKeyCreateCommand>("create")
             .WithDescription("Create a new ingest API key (optionally restricted to --origin/--service).");
         apikey.AddCommand<ApiKeyScopeCommand>("scope")
@@ -79,6 +84,7 @@ app.Configure(config =>
     });
     config.AddBranch("sourcemaps", sourcemaps =>
     {
+        sourcemaps.SetDescription("Upload and manage source maps and debug symbols for readable stack traces.");
         sourcemaps.AddCommand<SourceMapsUploadCommand>("upload")
             .WithDescription("Upload JavaScript source maps so browser stack traces on /errors show original sources.");
         sourcemaps.AddCommand<SourceMapsUploadDotnetCommand>("upload-dotnet")
@@ -92,6 +98,7 @@ app.Configure(config =>
     });
     config.AddBranch("releases", releases =>
     {
+        releases.SetDescription("List and mark releases.");
         releases.AddCommand<ReleasesListCommand>("list")
             .WithDescription("List marked releases (with --service: new error groups each version introduced).");
         releases.AddCommand<ReleasesMarkCommand>("mark")
@@ -101,6 +108,7 @@ app.Configure(config =>
     });
     config.AddBranch("notification-channels", notificationChannels =>
     {
+        notificationChannels.SetDescription("Manage alert notification channels (Slack, email, webhooks, ...).");
         notificationChannels.AddCommand<NotificationChannelsListCommand>("list")
             .WithDescription("List saved notification channels.");
         notificationChannels.AddCommand<NotificationChannelsCreateCommand>("create")
@@ -114,6 +122,7 @@ app.Configure(config =>
     });
     config.AddBranch("alert-templates", alertTemplates =>
     {
+        alertTemplates.SetDescription("Manage alert notification templates.");
         alertTemplates.AddCommand<AlertTemplatesListCommand>("list")
             .WithDescription("List shared alert notification templates.");
         alertTemplates.AddCommand<AlertTemplatesCreateCommand>("create")
@@ -125,6 +134,7 @@ app.Configure(config =>
     });
     config.AddBranch("synthetic-monitors", syntheticMonitors =>
     {
+        syntheticMonitors.SetDescription("Manage synthetic (uptime) monitors.");
         syntheticMonitors.AddCommand<SyntheticMonitorsListCommand>("list")
             .WithDescription("List synthetic monitors with their latest result.");
         syntheticMonitors.AddCommand<SyntheticMonitorsCreateCommand>("create")
@@ -136,6 +146,7 @@ app.Configure(config =>
     });
     config.AddBranch("checkin-monitors", checkInMonitors =>
     {
+        checkInMonitors.SetDescription("Manage cron/job check-in monitors.");
         checkInMonitors.AddCommand<CheckInMonitorsListCommand>("list")
             .WithDescription("List cron and job check-in monitors with their state.");
         checkInMonitors.AddCommand<CheckInMonitorsCreateCommand>("create")
@@ -147,6 +158,7 @@ app.Configure(config =>
     });
     config.AddBranch("status-pages", statusPages =>
     {
+        statusPages.SetDescription("Manage public status pages, their incidents and subscribers.");
         statusPages.AddCommand<StatusPagesListCommand>("list")
             .WithDescription("List public status pages.");
         statusPages.AddCommand<StatusPagesCreateCommand>("create")
@@ -157,6 +169,7 @@ app.Configure(config =>
             .WithDescription("Delete a status page.");
         statusPages.AddBranch("incidents", incidents =>
         {
+            incidents.SetDescription("Open, update and list a status page's incidents.");
             incidents.AddCommand<StatusIncidentsListCommand>("list")
                 .WithDescription("List a status page's incidents.");
             incidents.AddCommand<StatusIncidentsOpenCommand>("open")
@@ -168,6 +181,7 @@ app.Configure(config =>
         });
         statusPages.AddBranch("subscribers", subscribers =>
         {
+            subscribers.SetDescription("List and remove a status page's subscribers.");
             subscribers.AddCommand<StatusSubscribersListCommand>("list")
                 .WithDescription("List a status page's visitor email subscribers.");
             subscribers.AddCommand<StatusSubscribersRemoveCommand>("remove")
@@ -176,6 +190,7 @@ app.Configure(config =>
     });
     config.AddBranch("retention", retention =>
     {
+        retention.SetDescription("Show or set data retention per signal.");
         retention.AddCommand<RetentionShowCommand>("show")
             .WithDescription("Show data retention per signal, as ClickHouse has it now.");
         retention.AddCommand<RetentionSetCommand>("set")
@@ -183,6 +198,7 @@ app.Configure(config =>
     });
     config.AddBranch("erasure", erasure =>
     {
+        erasure.SetDescription("Find, export or delete a data subject's telemetry.");
         erasure.AddCommand<ErasurePreviewCommand>("preview")
             .WithDescription("Dry run: count the rows a data subject's identifiers match in every table (admin).");
         erasure.AddCommand<ErasureRunCommand>("run")
@@ -194,6 +210,7 @@ app.Configure(config =>
     });
     config.AddBranch("forwarding", forwarding =>
     {
+        forwarding.SetDescription("Manage telemetry forwarding to other OTLP backends.");
         forwarding.AddCommand<ForwardingListCommand>("list")
             .WithDescription("List managed OTLP forwarding targets (admin).");
         forwarding.AddCommand<ForwardingCreateCommand>("create")
@@ -207,6 +224,7 @@ app.Configure(config =>
     });
     config.AddBranch("archive", archive =>
     {
+        archive.SetDescription("Configure and check the S3 archive.");
         archive.AddCommand<ArchiveShowCommand>("show")
             .WithDescription("Show the saved S3 archive settings (keys masked).");
         archive.AddCommand<ArchiveSetCommand>("set")
@@ -218,6 +236,7 @@ app.Configure(config =>
     });
     config.AddBranch("instances", instances =>
     {
+        instances.SetDescription("List the Flare instances on this machine.");
         instances.AddCommand<InstancesListCommand>("list")
             .WithDescription("List every Flare instance on this machine (default plus any named ones).");
     });

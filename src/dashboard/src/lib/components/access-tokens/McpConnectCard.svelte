@@ -4,6 +4,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { API_BASE_URL } from '#lib/api.ts';
 	import * as m from '#lib/paraglide/messages.js';
+	import { docsUrl } from '#lib/docs-url.ts';
 
 	const url = $derived(`${API_BASE_URL.replace(/\/$/, '')}/mcp`);
 	const command = $derived(
@@ -25,7 +26,7 @@
 	<div class="flex items-center justify-between gap-4">
 		<a
 			class="text-muted-foreground text-xs underline"
-			href="https://github.com/aminparsa18/Flare.Net/blob/main/docs/how-to/integrations/connect-ai-assistants.md"
+			href={docsUrl('how-to/integrations/connect-ai-assistants')}
 			target="_blank"
 			rel="noreferrer">{m.mcpConnect_docs()}</a
 		>
