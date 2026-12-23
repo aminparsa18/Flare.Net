@@ -28,7 +28,7 @@ Two ways of installing it were tried:
 
 - **A:** remove `typescript` from `devDependencies` and add `tsrs`.
 - **B:** keep the name, point it at tsrs: `"typescript": "npm:tsrs@7.1.0"` in `devDependencies` plus
-  `"overrides": { "typescript": "$typescript" }`.
+  `"overrides": { "typescript": "npm:tsrs@^7.1.0" }`.
 
 ## Findings
 
@@ -113,11 +113,17 @@ doesn't matter at this size.
 ## Decision
 
 The maintainer switched anyway, the same day, using setup B: `"typescript": "npm:tsrs@^7.1.0"` in
-`devDependencies` and `"overrides": { "typescript": "$typescript" }` in `src/dashboard/package.json`. Setup B was
+`devDependencies` and `"overrides": { "typescript": "npm:tsrs@^7.1.0" }` in `src/dashboard/package.json`. Setup B was
 chosen over A because it doesn't depend on `legacy-peer-deps`, and nothing else in the dashboard needs Microsoft's
 package. After the switch, `package-lock.json` has all eight `@tsrs/*` platform packages and no `@typescript/*`
 ones, and `npm run check` (codegen included) and `npm run lint` pass. The switch is easy to undo: set `typescript`
 back to `^7.1.2` and remove the override.
+
+The first version of the switch (PR #805) wrote the override as `"$typescript"`, npm's reference to the direct
+dependency's spec. That broke the dashboard image build: the Dockerfile runs `npm ci` before copying `.npmrc`, and
+without `legacy-peer-deps`, npm 10.9.9 (in `node:22-alpine`) fails with `Unable to resolve reference $typescript`
+when the referenced spec is an `npm:` alias. The override now repeats the spec itself. Keep the two specs equal when
+bumping tsrs.
 
 Reasons to go back to Microsoft's TypeScript:
 
