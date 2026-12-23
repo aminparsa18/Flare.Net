@@ -163,14 +163,6 @@ folders are where "what happened and why" actually lives.
 - **Switch `Flare.OpenTelemetry` to the upstream consistent-probability sampler once it is stable.** `ConsistentProbabilitySampler`
   in `OpenTelemetry.Extensions` is prerelease only (latest `1.22.0-beta.1`). When a stable release ships, replace the package's
   own `ConsistentProbabilitySampler` with it and drop ours (ADR-0280).
-- **Re-check `Flare.Maui`'s disk-retry permission workaround on 1.22.0.** `EnableDiskRetry` turns off
-  `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS` because 1.21 rejected every Android app directory.
-  1.22.0 changed the checks again (ownership, user namespaces and per-operation rechecks,
-  [#8160](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8160),
-  [#8214](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8214)). On an Android device and an iPhone,
-  start with the check on; drop the workaround if both pass. Either way, `EnableDiskRetry` pre-creates the directory
-  with default permissions, and 1.22.0 creates its own as user-only but leaves existing ones alone. Create it with a
-  user-only `UnixCreateMode` too.
 - **Retire `Flare.Hosting.Aspire`** ([ADR-0281](../adr/0281-aspire-integration-moves-to-community-toolkit.md)). Once
   [CommunityToolkit/Aspire#2610](https://github.com/CommunityToolkit/Aspire/pull/2610) (the missing hosting features) merges and
   ships, move `examples/ExampleApp.AppHost` to `CommunityToolkit.Aspire.Hosting.Flare` and delete `src/Aspire.Hosting.Flare`. The

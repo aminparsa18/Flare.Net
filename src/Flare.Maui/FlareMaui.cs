@@ -152,12 +152,20 @@ public static class FlareMaui
     /// <remarks>
     /// OpenTelemetry 1.21 and later refuse a retry directory whose ancestors are not owned by the current user or root. That is
     /// meant for shared hosts; on Android `/data` is owned by uid 1000 and the app directory is already private to the
-    /// app's sandbox, so the check rejects every path and crashes startup. It is switched off unless the app set it.
+    /// app's sandbox, so the check rejects every path and crashes startup. 1.22 still checks every ancestor that way
+    /// (re-checked on an Android 17 device: <c>/data</c> is uid 1000, mode 771), so on Android it is switched off unless
+    /// the app set it. On iOS the check passes (re-checked on an iPhone with 1.22) and stays on.
+    /// The directory is created user-only, the way the exporter creates its own since 1.22; it leaves one that already
+    /// exists as it is, so the mode has to be set here.
     /// </remarks>
     internal static void EnableDiskRetry(string directory)
     {
-        Directory.CreateDirectory(directory);
-        if (Environment.GetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS") is null)
+        if (OperatingSystem.IsWindows())
+            Directory.CreateDirectory(directory);
+        else
+            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        if (OperatingSystem.IsAndroid()
+            && Environment.GetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS") is null)
             Environment.SetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS", "false");
         Environment.SetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY", "disk");
         Environment.SetEnvironmentVariable("OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_DIRECTORY_PATH", directory);
