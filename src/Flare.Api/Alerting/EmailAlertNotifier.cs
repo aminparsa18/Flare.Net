@@ -44,31 +44,43 @@ public sealed class EmailAlertNotifier(IOptions<EmailOptions> options, IOptions<
             return new NotificationResult(false, 0, "SMTP is not configured on this server (Email:Host is empty).");
         }
 
-        var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse(opts.From));
-        foreach (var recipient in SplitRecipients(channel.EmailTo))
+        // Checked here, not left to MailboxAddress.Parse: since MimeKit 5.1 a bare "oncall" throws, and a rule
+        // saved before emailTo was validated (or a bad Email:From) should read as a clear Failed result.
+        if (EmailAddresses.ValidateRecipients(channel.EmailTo, "emailTo") is { } recipientError)
         {
-            message.To.Add(MailboxAddress.Parse(recipient));
+            return new NotificationResult(false, 0, recipientError);
         }
 
-        var content = AlertMessageFormatter.BuildMessage(rule, observedValue, isTest, linkOptions.Value.PublicUrl, metricUnit, firedAt, noData, anomaly, resolved: resolved, logSamples: logSamples, ackUrl: ackUrl, owner: owner);
-        message.Subject = content.Title
-            ?? (isTest ? $"Flare test alert: {rule.Name}" : resolved ? $"Flare alert resolved: {rule.Name}" : noData ? $"Flare alert (no data): {rule.Name}" : anomaly is not null ? $"Flare alert (anomaly): {rule.Name}" : $"Flare alert: {rule.Name}");
-        // A custom body template gets an HTML part alongside the plain text (multipart/alternative); the
-        // built-in wording stays plain text only.
-        var textPart = new TextPart("plain") { Text = content.Text };
-        if (!string.IsNullOrEmpty(rule.NotificationBodyTemplate))
+        if (!EmailAddresses.IsValid(opts.From))
         {
-            var html = AlertMessageFormatter.BuildMessage(rule, observedValue, isTest, linkOptions.Value.PublicUrl, metricUnit, firedAt, noData, anomaly, resolved: resolved, format: AlertMarkupFormat.EmailHtml, logSamples: logSamples, ackUrl: ackUrl, owner: owner);
-            message.Body = new MultipartAlternative { textPart, new TextPart("html") { Text = html.Text } };
-        }
-        else
-        {
-            message.Body = textPart;
+            return new NotificationResult(false, 0, "Email:From is not a valid email address (name@domain).");
         }
 
         try
         {
+            var message = new MimeMessage();
+            message.From.Add(MailboxAddress.Parse(opts.From));
+            foreach (var recipient in SplitRecipients(channel.EmailTo))
+            {
+                message.To.Add(MailboxAddress.Parse(recipient));
+            }
+
+            var content = AlertMessageFormatter.BuildMessage(rule, observedValue, isTest, linkOptions.Value.PublicUrl, metricUnit, firedAt, noData, anomaly, resolved: resolved, logSamples: logSamples, ackUrl: ackUrl, owner: owner);
+            message.Subject = content.Title
+                ?? (isTest ? $"Flare test alert: {rule.Name}" : resolved ? $"Flare alert resolved: {rule.Name}" : noData ? $"Flare alert (no data): {rule.Name}" : anomaly is not null ? $"Flare alert (anomaly): {rule.Name}" : $"Flare alert: {rule.Name}");
+            // A custom body template gets an HTML part alongside the plain text (multipart/alternative); the
+            // built-in wording stays plain text only.
+            var textPart = new TextPart("plain") { Text = content.Text };
+            if (!string.IsNullOrEmpty(rule.NotificationBodyTemplate))
+            {
+                var html = AlertMessageFormatter.BuildMessage(rule, observedValue, isTest, linkOptions.Value.PublicUrl, metricUnit, firedAt, noData, anomaly, resolved: resolved, format: AlertMarkupFormat.EmailHtml, logSamples: logSamples, ackUrl: ackUrl, owner: owner);
+                message.Body = new MultipartAlternative { textPart, new TextPart("html") { Text = html.Text } };
+            }
+            else
+            {
+                message.Body = textPart;
+            }
+
             using var client = new SmtpClient();
             await client.ConnectAsync(
                 opts.Host,
