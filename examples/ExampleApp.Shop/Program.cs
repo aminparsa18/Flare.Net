@@ -43,7 +43,11 @@ builder.Services.AddOpenTelemetry()
         .AddMeter(KafkaClients.InstrumentationName)
         .AddMeter("Npgsql")
         .AddMeter(LlmClients.InstrumentationName)
-        .AddMeter(ShopMetrics.MeterName));
+        .AddMeter(ShopMetrics.MeterName)
+        // The OpenTelemetry SDK's own counts of spans/log records its batch processors handed
+        // to the exporter or dropped - the Ingestion page's "Dropped in the app" table. This is
+        // what Flare.OpenTelemetry's ReportDroppedTelemetry adds; experimental meter name.
+        .AddMeter("otel.sdk.experimental"));
 
 builder.Services.AddSingleton(new ShopRoleInfo(role));
 builder.Services.AddSingleton<ScenarioState>();
