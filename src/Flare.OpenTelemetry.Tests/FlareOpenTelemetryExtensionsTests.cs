@@ -132,4 +132,37 @@ public class FlareOpenTelemetryExtensionsTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => builder.AddFlareTelemetry(o => o.TraceSampleRatio = 2));
     }
+
+    [Fact]
+    public void AddFlareTelemetry_turns_on_in_memory_retry_when_the_app_has_not_chosen()
+    {
+        var builder = Host.CreateApplicationBuilder();
+
+        builder.AddFlareTelemetry();
+
+        Assert.Equal("in_memory", builder.Configuration[FlareOpenTelemetryExtensions.RetryKey]);
+    }
+
+    [Theory]
+    [InlineData("disk")]
+    [InlineData("")]
+    public void AddFlareTelemetry_keeps_the_apps_own_retry_setting(string value)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection([new(FlareOpenTelemetryExtensions.RetryKey, value)]);
+
+        builder.AddFlareTelemetry();
+
+        Assert.Equal(value, builder.Configuration[FlareOpenTelemetryExtensions.RetryKey]);
+    }
+
+    [Fact]
+    public void AddFlareTelemetry_leaves_retry_off_when_RetryFailedExports_is_false()
+    {
+        var builder = Host.CreateApplicationBuilder();
+
+        builder.AddFlareTelemetry(o => o.RetryFailedExports = false);
+
+        Assert.Null(builder.Configuration[FlareOpenTelemetryExtensions.RetryKey]);
+    }
 }

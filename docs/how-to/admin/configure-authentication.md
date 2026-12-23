@@ -233,9 +233,14 @@ accounts.
   `PUT /api/ingest-keys/{id}/limits`, cap a key's events and/or bytes per
   UTC minute and per UTC day, with an on/off toggle. Events are log
   records, spans, and metric data points. A key at its cap gets a
-  retryable OTLP throttling response — HTTP `429` with `Retry-After`, or
-  gRPC `RESOURCE_EXHAUSTED` with a `RetryInfo` delay — so exporters back
-  off and retry rather than drop data. The same page shows each key's
+  retryable OTLP throttling response: HTTP `429` with `Retry-After`, or
+  gRPC `RESOURCE_EXHAUSTED` with a `RetryInfo` delay. The delay runs to the
+  next UTC minute, or to UTC midnight for a daily cap. An exporter with
+  retry turned on waits and sends again instead of dropping, but only if
+  the wait fits in its export timeout, so a short-timeout exporter can
+  still drop a throttled batch; for .NET apps see
+  [Retry failed exports](../instrument/send-dotnet-telemetry.md#retry-failed-exports).
+  The same page shows each key's
   usage for the current minute and day. Limits only apply while
   `Auth:IngestKeyRequired=true` (otherwise an exporter could just omit the
   key), never to `Auth:StaticIngestApiKey`, and a change takes effect

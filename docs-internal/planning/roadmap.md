@@ -171,13 +171,6 @@ folders are where "what happened and why" actually lives.
   and `svelte-kit sync` (which call the TypeScript 7 API, including `@sveltejs/ts-content-mapper`) can run on it, or
   whether it would only replace a standalone check step; how it is packaged (platform binaries vs WebAssembly) and
   whether the dashboard Docker build on `node:22-alpine` (musl) can install it reliably; and release maturity.
-- **Let `Flare.OpenTelemetry` back off on ingest-key limits.** Since 1.22.0 the exporter's experimental retry reads the
-  `RetryInfo` in our trailers-only gRPC `RESOURCE_EXHAUSTED` and honours `Retry-After` on every retryable HTTP status
-  ([opentelemetry-dotnet#8215](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8215)), which is the
-  throttling shape `IngestKeyLimitRejection` sends (ADR-0051). Without retry, a throttled .NET app still drops the
-  batch. Retry is switched on only through `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY`, so decide whether
-  `AddFlareTelemetry` sets it to `in_memory` when unset (as `Flare.Maui` does for `disk`) or only documents it, and
-  say which in the ingest-key limits how-to.
 - **Show client-side telemetry drops.** OpenTelemetry .NET's experimental `otel.sdk.experimental` meter counts
   spans and log records each batch processor accepted or dropped (`otel.sdk.processor.span.processed`,
   `otel.sdk.processor.log.processed`, `error.type` = `queue_full` or `already_shutdown`); 1.22.0 fixed it counting

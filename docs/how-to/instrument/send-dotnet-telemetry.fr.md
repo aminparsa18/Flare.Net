@@ -64,6 +64,7 @@ builder.AddFlareTelemetry(o =>
 | `ApiKey` | aucune | Envoyée en `Authorization: Bearer`. Voir [clés d'ingestion](#utiliser-une-clé-dingestion). |
 | `ServiceName`, `ServiceVersion` | la ressource existante de l'application | Les attributs `service.name` et `service.version`. |
 | `TraceSampleRatio` | `1` | Fraction des nouvelles traces à conserver, de 0 à 1. |
+| `RetryFailedExports` | `true` | Réessaie en mémoire les exports en échec. Voir [Réessayer les exports en échec](#réessayer-les-exports-en-échec). |
 | `InstrumentAspNetCore`, `InstrumentHttpClient`, `InstrumentRuntime` | `true` | Désactive une instrumentation intégrée. |
 | `ActivitySources`, `Meters` | vide | Noms de vos propres `ActivitySource` et `Meter` à exporter. |
 
@@ -115,6 +116,34 @@ builder.AddFlareTelemetry("http://flare:4317", apiKey);
 
 Gardez la clé hors du contrôle de source : lisez-la depuis la configuration ou un
 coffre de secrets.
+
+## Réessayer les exports en échec
+
+Par défaut, l'assistant active la nouvelle tentative en mémoire de l'exportateur
+OpenTelemetry : un lot qui échoue pendant un redémarrage de Flare.Ingest, ou sur un
+`503` ou un gRPC `UNAVAILABLE`, est renvoyé au lieu d'être perdu
+([ADR-0288](../../../docs-internal/adr/0288-flare-opentelemetry-in-memory-export-retry.md)).
+Pour cela, il définit `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory` dans la
+configuration de l'application quand celle-ci ne l'a pas définie. Deux conséquences :
+
+- **Cela s'applique à tous les exportateurs OTLP de l'application**, y compris
+  celui qui envoie vers un autre backend : le SDK lit ce réglage une seule fois pour
+  toute l'application.
+- **Votre propre valeur l'emporte.** Mettez `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY` à
+  `disk` (avec `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_DIRECTORY_PATH`) pour garder
+  les lots en échec sur disque, ou à une valeur vide pour désactiver les nouvelles
+  tentatives. `o.RetryFailedExports = false` (ou `Flare__RetryFailedExports=false`)
+  les laisse aussi désactivées.
+
+Une nouvelle tentative n'attend jamais au-delà du délai d'export, 10 secondes par
+défaut. C'est important pour les [limites des clés d'ingestion](../admin/configure-authentication.fr.md#clés-api-dingestion) :
+quand une clé dépasse son plafond par minute, Flare demande à l'application
+d'attendre la minute suivante, et minuit UTC pour un plafond journalier. Une attente
+plus longue que le temps restant abandonne le lot aussitôt : la nouvelle tentative
+en mémoire ne sauve donc un lot limité que dans les dernières secondes d'une minute.
+Si ces lots doivent survivre, utilisez les nouvelles tentatives sur disque, ou
+augmentez le délai des exportateurs avec `OTEL_EXPORTER_OTLP_TIMEOUT`
+(en millisecondes), en sachant que le thread d'export attendra aussi longtemps.
 
 ## L'utiliser avec d'autres exportateurs
 
