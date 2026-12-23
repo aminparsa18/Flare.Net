@@ -499,7 +499,7 @@ questions différentes :
   propres conteneurs Docker ou pods Kubernetes et la machine sur laquelle il
   tourne. Avec Docker Compose, il faut un proxy de socket Docker optionnel en
   lecture seule, désactivé tant que vous ne l'activez pas
-  ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)) ;
+  ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md), [ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)) ;
   sur Kubernetes, il lit les pods et les services via un RBAC limité à ces
   deux ressources
   ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)).

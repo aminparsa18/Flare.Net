@@ -207,6 +207,9 @@ services:
       DockerResources__ProxyUrl: "${FLARE_DOCKER_PROXY_URL:-}"
     volumes:
       - identity-data:/data/identity
+    networks:
+      - default
+      - docker-proxy
     ports:
       - "${FLARE_API_PORT:-8080}:8080"
     healthcheck:
@@ -318,28 +321,37 @@ services:
       - "${FLARE_DASHBOARD_PORT:-7777}:3000"
 
   # Opt-in, read-only Docker access for the Resources page (`api`'s
-  # DockerResources__ProxyUrl above) - see docs/standalone.md for the full security
-  # rationale. Gated behind the "resource-graph" Compose profile so it's NEVER started by
-  # a bare `docker compose up`, on top of `api`'s own separate opt-in env var: enabling
-  # the feature means setting BOTH `COMPOSE_PROFILES=resource-graph` (Compose reads this
-  # env var automatically, no --profile flag needed) AND `FLARE_DOCKER_PROXY_URL` in
-  # `.env`. CONTAINERS=1 is the proxy's own allowlist mechanism - it scopes this to
-  # container list/inspect ONLY (no POST, so no start/stop/create/exec/kill; no image,
-  # volume, network, exec, or build endpoints at all) even though the mounted socket
-  # itself is otherwise full, unrestricted, effectively-root Docker access. Read-only bind
-  # mount and no published host port are both defense in depth on top of that scoping, not
-  # a substitute for it.
+  # DockerResources__ProxyUrl above) - see docs/how-to/deploy/run-standalone.md and ADR-0289.
+  # Gated behind the "resource-graph" Compose profile so it's NEVER started by a bare
+  # `docker compose up`, on top of `api`'s own separate opt-in env var: enabling the feature
+  # means setting BOTH `COMPOSE_PROFILES=resource-graph` (Compose reads this env var
+  # automatically, no --profile flag needed) AND `FLARE_DOCKER_PROXY_URL` in `.env`.
+  # The mounted socket is full, effectively-root Docker access, so the proxy allows only
+  # the two GET paths api uses, only from api, only on an internal network. The read-only
+  # mount and the missing host port are defense in depth on top of that, not a substitute.
   docker-proxy:
-    image: tecnativa/docker-socket-proxy:v0.5.0@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
     profiles: ["resource-graph"]
     labels:
       flare.resource: "true"
       flare.role: "docker-proxy"
+    # The image runs as nobody, but the Docker socket only admits root and the host's docker group,
+    # whose id differs between hosts.
+    user: "0:0"
     environment:
-      CONTAINERS: 1
-      POST: 0
+      SP_LISTENIP: "0.0.0.0"
+      # Only the api container may connect. The name is resolved on every request, so start order
+      # doesn't matter.
+      SP_ALLOWFROM: "api"
+      # Exactly the two requests Flare.Api's DockerEngineClient makes: list containers and inspect one.
+      # Everything else, /containers/<id>/logs, /archive, /export, /images, and every non-GET, gets 403.
+      SP_ALLOW_GET: "(/v[0-9.]+)?/containers/(json|[a-f0-9]{12,64}/json)"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    # Only on an internal network shared with api: no other container can reach it, and it has no
+    # route out of the host.
+    networks:
+      - docker-proxy
 
 volumes:
   clickhouse-data:
@@ -348,3 +360,9 @@ volumes:
   # and `api`, both mounting it at the same in-container path. See docs/auth.md for why
   # this is a plain volume-backed file rather than a fourth backing-store service.
   identity-data:
+
+networks:
+  # The docker-proxy service's only network (ADR-0289). api joins it too, even without the
+  # resource-graph profile; it's internal, so it gives api no new route anywhere.
+  docker-proxy:
+    internal: true

@@ -318,6 +318,12 @@ because it means `flare-api` gaining a form of Docker access — see
 for why this is designed the way it is (a scoped, read-only proxy, never a
 direct socket mount).
 
+The proxy (`wollomatic/socket-proxy`) answers only the `api` container, on an
+internal network only the two share, and only the two requests the page
+needs: listing containers and inspecting one. Container logs, files and
+every other Docker endpoint get `403`
+([ADR-0289](../../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)).
+
 1. A `.env` line enabling the feature at the app level:
    ```
    FLARE_DOCKER_PROXY_URL=http://docker-proxy:2375

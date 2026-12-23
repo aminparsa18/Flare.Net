@@ -483,7 +483,7 @@ Grafana описано в разделе [Интеграции](#интегра�
   контейнеры Docker или поды Kubernetes и машина, на которой он работает. В
   Docker Compose нужен необязательный прокси сокета Docker только для
   чтения, выключенный, пока вы его не включите
-  ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md));
+  ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md), [ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md));
   в Kubernetes он читает поды и сервисы через RBAC, ограниченный этими
   двумя ресурсами
   ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)).

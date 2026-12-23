@@ -233,6 +233,8 @@ environment:
 
 仪表板的 **资源** 页面将 Flare 自己的容器（ClickHouse、Redis、摄取、api、alert-worker、仪表板）显示为实时图表 - 状态、运行状况、URL 以及它们之间的关系 - 源自 Docker 引擎 API。 **默认情况下关闭**并且需要两个显式选择加入，因为这意味着 `flare-api` 获得某种形式的 Docker 访问权限 - 请参阅 [ADR-0005](../../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md) 了解为什么这样设计（作用域只读代理，从不直接套接字安装）。
 
+该代理（`wollomatic/socket-proxy`）只响应 `api` 容器，只在仅二者共享的内部网络上，并且只响应页面需要的两个请求：列出容器和查看单个容器。容器日志、文件以及其他所有 Docker 端点都返回 `403`（[ADR-0289](../../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)）。
+
 1. `.env` 行在应用程序级别启用该功能：
    ```
    FLARE_DOCKER_PROXY_URL=http://docker-proxy:2375

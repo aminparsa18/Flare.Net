@@ -108,8 +108,8 @@ public static class FlareResourceBuilderExtensions
     /// <item>
     /// <b>Docker</b> (the default for local <c>aspire run</c>, and for a Docker Compose
     /// publish target): adds one more sidecar container
-    /// (<c>tecnativa/docker-socket-proxy</c>, scoped to read-only container list/inspect -
-    /// no exec, no start/stop, no image/volume/network management) with
+    /// (<c>wollomatic/socket-proxy</c>, which answers only <c>api</c>, and only its two
+    /// requests: list containers and inspect one; ADR-0289) with
     /// <c>/var/run/docker.sock</c> bind-mounted read-only into it, and points <c>api</c>'s
     /// <c>DockerResources__ProxyUrl</c> at it. Flare.Api itself never touches the socket
     /// directly, only this proxy.
@@ -469,13 +469,19 @@ public static class FlareResourceBuilderExtensions
             }
             else
             {
-                // Docker (docs/aspire-hosting.md) - deliberately mirrors docker-compose.yml's
-                // own docker-proxy service: same image, same CONTAINERS=1-only scoping, same
-                // read-only socket bind mount, off unless explicitly requested.
-                var dockerProxy = builder.AddContainer($"{name}-docker-proxy", FlareContainerImageTags.DockerProxyImage)
+                // Docker (docs/reference/aspire-hosting.md) - mirrors docker-compose.yml's own
+                // docker-proxy service (ADR-0289): same image, same allowlist of the two GETs
+                // Flare.Api makes, answering only api, same read-only socket bind mount, off
+                // unless explicitly requested.
+                var dockerProxy = builder.AddContainer($"{name}-docker-proxy", FlareContainerImageTags.DockerProxyImage, FlareContainerImageTags.DockerProxyTag)
                     .WithBindMount("/var/run/docker.sock", "/var/run/docker.sock", isReadOnly: true)
-                    .WithEnvironment("CONTAINERS", "1")
-                    .WithEnvironment("POST", "0")
+                    .WithEnvironment("SP_LISTENIP", "0.0.0.0")
+                    // Resolved on every request, so it doesn't matter which container starts first.
+                    .WithEnvironment("SP_ALLOWFROM", api.Resource.Name)
+                    .WithEnvironment("SP_ALLOW_GET", @"(/v[0-9.]+)?/containers/(json|[a-f0-9]{12,64}/json)")
+                    // The image runs as nobody, but the Docker socket only admits root and the
+                    // host's docker group, whose id differs between hosts.
+                    .WithContainerRuntimeArgs("--user", "0:0")
                     .WithHttpEndpoint(targetPort: 2375)
                     .WithParentRelationship(flare)
                     .WithHidden();
@@ -1297,10 +1303,13 @@ internal static class FlareContainerImageTags
     /// Docker-driven Resources page's socket-proxy sidecar - see
     /// <c>enableResourceGraph</c>'s doc comment on <see cref="FlareResourceBuilderExtensions.AddFlare"/>.
     /// No <c>imageTag</c> parameter reuse here (unlike the three above) - this isn't
-    /// versioned in lockstep with Flare's own releases, so it always pulls <c>:latest</c>,
-    /// same as <c>docker-compose.yml</c>'s own <c>docker-proxy</c> service.
+    /// versioned in lockstep with Flare's own releases, so it has its own pinned tag, the
+    /// same one <c>docker-compose.yml</c>'s own <c>docker-proxy</c> service uses (ADR-0289).
     /// </summary>
-    internal const string DockerProxyImage = "tecnativa/docker-socket-proxy";
+    internal const string DockerProxyImage = "wollomatic/socket-proxy";
+
+    /// <summary>Tag of <see cref="DockerProxyImage"/>.</summary>
+    internal const string DockerProxyTag = "1.14.0";
 
     /// <summary>Opt-in cold tier (<see cref="FlareResourceBuilderExtensions.WithColdStorage"/>): the S3-compatible store and the one-shot bucket creator, same images as <c>docker-compose.cold-storage.yml</c>.</summary>
     internal const string RustFsImage = "rustfs/rustfs:latest";

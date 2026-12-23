@@ -341,6 +341,13 @@ obtient une forme d'accès à Docker — voir
 pour comprendre pourquoi c'est conçu ainsi (un proxy limité, en lecture
 seule, jamais un montage direct du socket).
 
+Le proxy (`wollomatic/socket-proxy`) ne répond qu'au conteneur `api`, sur un
+réseau interne que seuls ces deux conteneurs partagent, et seulement aux deux
+requêtes dont la page a besoin : lister les conteneurs et en inspecter un. Les
+journaux des conteneurs, leurs fichiers et tous les autres points de
+terminaison Docker reçoivent `403`
+([ADR-0289](../../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)).
+
 1. Une ligne `.env` activant la fonctionnalité au niveau de
    l'application :
    ```

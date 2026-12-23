@@ -47,7 +47,7 @@ Intended use: a standing instance on an internal network or behind a reverse pro
 | B4 | Reverse proxy → API (header auth) | any host able to reach the API directly | proxied identity | Mandatory CIDR allowlist on the TCP peer; no `X-Forwarded-For` trust **[obs]** |
 | B5 | API/Ingest/Worker → ClickHouse, Redis, Identity DB | n/a | data plane | Network isolation + shared passwords **[obs]** |
 | B6 | Flare → outbound URLs | operator-typed URLs | external/internal services | `AddOutboundGuard` SSRF guard on alert notifiers and OTLP forwarding **[obs]** (ADR-0201) |
-| B7 | Flare.Api → Docker socket | n/a | host | `docker-socket-proxy`, `CONTAINERS=1`, `POST=0`, read-only mount, optional profile **[obs]** |
+| B7 | Flare.Api → Docker socket | Flare.Api if compromised; other containers on the host | host | `wollomatic/socket-proxy` allowing only `GET /containers/json` and `GET /containers/{id}/json`, only from `api`, on an internal network shared only with `api`; read-only mount, optional profile (ADR-0289) **[obs]** |
 | B8 | Telemetry content → viewers | telemetry authors | dashboard users | Telemetry is attacker-influenced data rendered in the UI; CSP baseline **[obs]** (ADR-0200) |
 | B9 | Project scope (ADR-0123) | non-admin member | other projects' services | `ProjectScopeMiddleware` / `ServiceScope.Current` **[obs]** |
 
@@ -97,8 +97,8 @@ Intended use: a standing instance on an internal network or behind a reverse pro
 5. **Admin-configured outbound.** Alert channels (webhook/Teams/Discord/incident.io/Jira/PagerDuty/Telegram/Slack/email), OTLP forwarding, S3 archive, source-repo fetch (`SourceFetchRequestBuilder`, sends the stored access token to the configured host), synthetic probes (`Flare.AlertWorker`), LLM endpoint (`Ai:*`, redaction in `AiRedactor`), SMTP.
 6. **MCP** (`/mcp`, stateless streamable HTTP; forwards only the Bearer header over loopback so browsers cannot be driven cross-site) **[obs]**.
 7. **Dashboard server** (adapter-node): SSR, per-request CSP nonce, `PUBLIC_API_URL`; scheduled-report headless Chromium (optional, `Reports__Enabled`) using a signed Viewer-only render token cookie **[obs]**.
-8. **Operator tooling.** `flare` CLI, Aspire AppHost, docker-compose, Helm; Docker-socket-proxy (optional profile).
-9. **Supply chain / CI.** Workflows for docker/NuGet/Helm publishing; `tecnativa/docker-socket-proxy` is pinned to `v0.5.0` plus a digest in both compose files **[obs]**.
+8. **Operator tooling.** `flare` CLI, Aspire AppHost, docker-compose, Helm; Docker socket proxy (optional profile).
+9. **Supply chain / CI.** Workflows for docker/NuGet/Helm publishing; `wollomatic/socket-proxy` is pinned to `1.14.0` plus a digest in the three compose files that define it, and by tag only in the deprecated `Flare.Hosting.Aspire` **[obs]**.
 
 ### Existing mitigations that change severity
 
@@ -115,7 +115,7 @@ Intended use: a standing instance on an internal network or behind a reverse pro
 - Proxy-auth: mandatory CIDR allow-list, `0.0.0.0/0` rejected.
 - Pipeline-rule regex timeout; synthetic regex `NonBacktracking`.
 - No state change from GET on tokenised links.
-- Docker-socket-proxy scoped to container list/inspect.
+- Docker socket proxy answers only `api`, and only container list and inspect; logs, archive, export and every other endpoint get 403 (ADR-0289).
 
 ### Realistic attacker stories
 
@@ -130,7 +130,7 @@ Intended use: a standing instance on an internal network or behind a reverse pro
 | S7 | Network attacker reaching API directly in proxy-auth mode | Sets the identity header from an in-range IP or via a compromised neighbour on the trusted CIDR; becomes Admin. | Documented sharp edge; operator must keep API unreachable except via the proxy **[obs]** |
 | S8 | Attacker with DB/volume/backup read | Reads `Sessions.Id`, which is the raw session token (not hashed), and replays it as a cookie; also exports telemetry. Admin API keys and PATs are hashed so a leak of the table does not leak them. | Observed in `Migrations/Sqlite/0001_identity.sql` comment and `DbSessionStore` (no hashing) **[obs]** |
 | S9 | Attacker who steals a PAT/ingest key from CI/browser | PAT: acts as that user via REST and, for a non-browser client sending `Authorization: Bearer` on the upgrade, the WebSocket (the PAT rate limit counts only the upgrade). Browser ingest key: restricted by origin/service allowlist only if configured. | Common leak paths: CI logs, JS bundles |
-| S10 | Compromised dependency / image | `docker-socket-proxy` pinned by tag and digest (bump deliberately); NuGet/Docker/Helm publish workflows; the proxy holds the Docker socket (read-only mount, but the proxy process has full socket access if the image is malicious). | Optional `resource-graph` profile only **[obs]** |
+| S10 | Compromised dependency / image | `wollomatic/socket-proxy` pinned by tag and digest (bump deliberately); NuGet/Docker/Helm publish workflows; the proxy holds the Docker socket (read-only mount, but the proxy process has full socket access if the image is malicious). | Optional `resource-graph` profile only **[obs]** |
 | S11 | Authenticated user + ClickHouse resource abuse | Expensive but valid queries (wide aggregates, regex over body, many parallel live-tail sockets) to exhaust ClickHouse/Redis. | Caps exist; live-tail connection count is not obviously capped **[assumed]** |
 | S12 | CSRF / cross-site WebSocket | Drive state-changing API calls or open `/api/logs/tail` using the victim's cookie from another site. | `SameSite=Lax` blocks cross-site POST/WS cookies in modern browsers; `LogTailEndpoints` has no `Origin` check and the API has no antiforgery token **[obs]**. Same-*site* attackers (another service on the same registrable domain) are not stopped. If `Auth:CookieSameSite=None` is configured, this becomes real **[obs]** option exists |
 

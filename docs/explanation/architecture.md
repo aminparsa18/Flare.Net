@@ -441,7 +441,7 @@ different questions:
   containers or Kubernetes pods and the machine it runs on. In Docker
   Compose it needs an optional read-only Docker socket proxy, off unless you
   enable it
-  ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md));
+  ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md), [ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md));
   on Kubernetes it reads pods and services through RBAC limited to those two
   ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)).
 - **Hosts** (`/hosts`) — one row per machine that reports its own

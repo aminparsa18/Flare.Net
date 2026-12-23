@@ -155,7 +155,7 @@ IResourceBuilder<FlareResource> AddFlare(
 |---|---|
 | `name` | Имя группы ресурсов Flare в дашборде Aspire. |
 | `imageTag` | По умолчанию — последний стабильный выпуск Flare, с которым тестировалась эта версия пакета (`"0.6.0"` в 0.5.1), из неизменяемых тегов `v*.*.*` на Docker Hub. Передайте `imageTag: "edge"`, чтобы следовать за невыпущенной веткой `main`. Методы `With*Image` используют этот же тег. |
-| `enableResourceGraph` | Включает страницу Resources в дашборде. По умолчанию выключено. В Docker добавляет sidecar docker-socket-proxy только для чтения ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)); в Kubernetes — ограниченные `ServiceAccount`/`Role`/`RoleBinding` ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)). Если выключено, у `flare-api` нет доступа ни к Docker, ни к кластеру, а страница показывает состояние «не включено». |
+| `enableResourceGraph` | Включает страницу Resources в дашборде. По умолчанию выключено. В Docker добавляет sidecar-прокси сокета Docker с сокетом, смонтированным только для чтения, который отвечает только `flare-api` и только на его запросы списка и inspect контейнеров ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md), [ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)); в Kubernetes — ограниченные `ServiceAccount`/`Role`/`RoleBinding` ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)). Если выключено, у `flare-api` нет доступа ни к Docker, ни к кластеру, а страница показывает состояние «не включено». |
 
 ### Методы цепочки `With*`
 
@@ -189,7 +189,7 @@ Docker Compose и Kubernetes проверены начиная с `0.2.3`; Azure
   через `COPY`) вместо bind-монтирования, потому что исходный путь монтирования
   существует только на машине, где запускали `aspire publish`. Поэтому локальному
   `aspire run` тоже нужна возможность `docker build`.
-- docker-socket-proxy из `enableResourceGraph` требует настоящего хоста Docker:
+- Прокси сокета Docker из `enableResourceGraph` требует настоящего хоста Docker:
   его монтирование `/var/run/docker.sock` требует, чтобы этот сокет был на машине,
   где запускается `docker compose up`.
 
