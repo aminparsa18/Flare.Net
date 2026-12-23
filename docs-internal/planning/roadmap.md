@@ -178,8 +178,6 @@ folders are where "what happened and why" actually lives.
 - **Docs site (https://aminparsa18.github.io/Flare.Net/) follow-ups.** Built by `scripts/build-docs-site.py` (docfx, one site per language).
   - **API reference** for the client packages (`Flare.OpenTelemetry`, `Flare.Aspire`, maybe `Flare.Maui`) from their XML docs, the
     way TantivyDotNet's site does it. Check the XML doc comments are worth publishing first.
-  - **Generated reference pages**: all `Query__*` options, the ClickHouse schema columns, `flare --help`, so they track the code
-    instead of being kept in sync by hand.
   - **Retranslate the 24 stale pages** (×3 languages) the build now warns about; `build-docs-site.py --stage-only --list-stale`.
   - **Versioned docs** (`/v0.7/` beside latest), once people run older releases and need matching docs.
   - **Custom domain** (e.g. `docs.<domain>`), if the marketing site gets one. Add a `robots.txt` pointing at each language's

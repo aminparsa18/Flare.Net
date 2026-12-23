@@ -20,6 +20,10 @@ runs docfx on each one:
 - Every page gets a meta description (its first paragraph), a "Last updated" date
   (the last commit touching its source file, so CI needs full history), and, after
   docfx runs, canonical/hreflang links and Open Graph/Twitter tags for link previews.
+- Four Reference pages are generated rather than written: configuration options (from the
+  *Options classes), the ClickHouse schema (from the migrations) and `flare --help` (from
+  a Release build of the CLI) come from scripts/docs_reference.py; they're English-only
+  in every language site.
 - reference/changelog.md is generated from the GitHub release notes (GITHUB_TOKEN, if set,
   authenticates the request), so a release shows up on the next site build.
 - Translated pages whose English source changed since they were translated are counted
@@ -52,6 +56,8 @@ import subprocess
 import sys
 import urllib.request
 from pathlib import Path
+
+import docs_reference  # scripts/docs_reference.py: the reference pages generated from the code
 
 REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
@@ -559,7 +565,12 @@ def main() -> int:
         shutil.rmtree(OUT / "_site")
 
     updated = git_last_updated()
-    generated = {"reference/changelog.md": ("changelog", changelog_page())}
+    generated = {
+        "reference/configuration-options.md": ("configOptions", docs_reference.config_options_page()),
+        "reference/clickhouse-schema.md": ("clickhouseSchema", docs_reference.clickhouse_schema_page()),
+        "reference/cli-help.md": ("cliHelp", docs_reference.cli_help_page()),
+        "reference/changelog.md": ("changelog", changelog_page()),
+    }
     for code, suffix, outdir in langs:
         dest = stage(code, suffix, outdir, updated, generated)
         print(f"staged {code} -> {dest.relative_to(REPO)}")

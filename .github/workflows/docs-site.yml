@@ -10,9 +10,9 @@ name: Docs site
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'scripts/build-docs-site.py', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
+    paths: ['docs/**', 'scripts/build-docs-site.py', 'scripts/docs_reference.py', 'src/**/*Options.cs', 'db/clickhouse/*.sql', 'src/Flare.Cli/**', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
   pull_request:
-    paths: ['docs/**', 'scripts/build-docs-site.py', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
+    paths: ['docs/**', 'scripts/build-docs-site.py', 'scripts/docs_reference.py', 'src/**/*Options.cs', 'db/clickhouse/*.sql', 'src/Flare.Cli/**', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
   workflow_dispatch:
 
 permissions:

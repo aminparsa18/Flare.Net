@@ -53,7 +53,7 @@ SITE_URL = "https://aminparsa18.github.io/Flare.Net/"
 SITE_LANGS = {"ru", "fr", "zh-CN"}  # sub-folders of the site; English is at the root
 SITE_SECTIONS = {"tutorials", "how-to", "reference", "explanation"}
 # Pages scripts/build-docs-site.py generates rather than stages from docs/.
-SITE_GENERATED = {"reference/changelog"}
+SITE_GENERATED = {"reference/changelog", "reference/configuration-options", "reference/clickhouse-schema", "reference/cli-help"}
 SITE_LINK_RE = re.compile(re.escape(SITE_URL) + r"([^)\s\"'>]*)")
 
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")

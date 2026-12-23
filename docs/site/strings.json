@@ -16,7 +16,10 @@
     "screenshotAlt": "Flare's Logs explorer",
     "overview": "Overview",
     "lastUpdated": "Last updated",
-    "changelog": "Changelog"
+    "changelog": "Changelog",
+    "configOptions": "Configuration options",
+    "clickhouseSchema": "ClickHouse schema",
+    "cliHelp": "flare command help"
   },
   "ru": {
     "homeTitle": "Документация Flare",
@@ -35,7 +38,10 @@
     "screenshotAlt": "Обозреватель логов Flare",
     "overview": "Обзор",
     "lastUpdated": "Обновлено",
-    "changelog": "Журнал изменений"
+    "changelog": "Журнал изменений",
+    "configOptions": "Параметры конфигурации",
+    "clickhouseSchema": "Схема ClickHouse",
+    "cliHelp": "Справка по командам flare"
   },
   "fr": {
     "homeTitle": "Documentation de Flare",
@@ -54,7 +60,10 @@
     "screenshotAlt": "L'explorateur de logs de Flare",
     "overview": "Vue d'ensemble",
     "lastUpdated": "Dernière mise à jour",
-    "changelog": "Journal des modifications"
+    "changelog": "Journal des modifications",
+    "configOptions": "Options de configuration",
+    "clickhouseSchema": "Schéma ClickHouse",
+    "cliHelp": "Aide des commandes flare"
   },
   "zh-CN": {
     "homeTitle": "Flare 文档",
@@ -73,6 +82,9 @@
     "screenshotAlt": "Flare 的日志浏览器",
     "overview": "概览",
     "lastUpdated": "最后更新",
-    "changelog": "更新日志"
+    "changelog": "更新日志",
+    "configOptions": "配置选项",
+    "clickhouseSchema": "ClickHouse 表结构",
+    "cliHelp": "flare 命令帮助"
   }
 }
