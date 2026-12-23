@@ -238,5 +238,6 @@ SELECT name FROM schema_migrations ORDER BY name;
 | `42501: permission denied for schema public` | Роль не владеет базой. Выполните `ALTER DATABASE flare_identity OWNER TO flare;` или `GRANT CREATE ON SCHEMA public TO flare;`. |
 | `3F000: no schema has been selected to create in` | `Search Path` указывает на несуществующую схему. Выполните `CREATE SCHEMA` (шаг 3). |
 | `No password has been provided but the backend requires one` | В строке подключения нет пароля. Обычно это ресурс Azure в Aspire с Entra ID. Вызовите `WithPasswordAuthentication`. |
+| `Couldn't set multiplexing (Parameter 'multiplexing')` | В Npgsql 11 мультиплексирование удалено. Уберите `Multiplexing` и `Write Coalescing Buffer Threshold Bytes` из строки подключения. |
 | Первый запуск на Neon завершается по тайм-ауту | Добавьте `Timeout=30`, чтобы вычислительный узел успел проснуться. |
 | Вход работает на одном хосте, но не на другом | `ingest` и `api` смотрят в разные базы. Используйте одну строку подключения для обоих. |

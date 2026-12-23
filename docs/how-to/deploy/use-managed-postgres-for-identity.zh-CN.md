@@ -201,5 +201,6 @@ SELECT name FROM schema_migrations ORDER BY name;
 | `42501: permission denied for schema public` | 该角色不是数据库所有者。执行 `ALTER DATABASE flare_identity OWNER TO flare;` 或 `GRANT CREATE ON SCHEMA public TO flare;`。 |
 | `3F000: no schema has been selected to create in` | `Search Path` 指向的 schema 不存在。执行 `CREATE SCHEMA`（第 3 步）。 |
 | `No password has been provided but the backend requires one` | 连接字符串中没有密码，通常是使用 Entra ID 的 Aspire Azure 资源。调用 `WithPasswordAuthentication`。 |
+| `Couldn't set multiplexing (Parameter 'multiplexing')` | Npgsql 11 移除了多路复用。从连接字符串中删除 `Multiplexing` 和 `Write Coalescing Buffer Threshold Bytes`。 |
 | Neon 上首次启动超时 | 加上 `Timeout=30`，让计算实例有时间唤醒。 |
 | 在一台主机上能登录，另一台不能 | `ingest` 和 `api` 指向了不同的数据库。两者使用同一个连接字符串。 |

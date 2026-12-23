@@ -246,5 +246,6 @@ administrateur, ou vous pouvez vous connecter avec le compte
 | `42501: permission denied for schema public` | Le rôle n'est pas propriétaire de la base. Exécutez `ALTER DATABASE flare_identity OWNER TO flare;`, ou `GRANT CREATE ON SCHEMA public TO flare;`. |
 | `3F000: no schema has been selected to create in` | `Search Path` désigne un schéma qui n'existe pas. Exécutez `CREATE SCHEMA` (étape 3). |
 | `No password has been provided but the backend requires one` | La chaîne de connexion n'a pas de mot de passe. C'est en général une ressource Azure d'Aspire qui utilise Entra ID. Appelez `WithPasswordAuthentication`. |
+| `Couldn't set multiplexing (Parameter 'multiplexing')` | Npgsql 11 a supprimé le multiplexage. Retirez `Multiplexing` et `Write Coalescing Buffer Threshold Bytes` de la chaîne de connexion. |
 | Le premier démarrage expire sur Neon | Ajoutez `Timeout=30` pour laisser à l'instance de calcul le temps de se réveiller. |
 | La connexion fonctionne sur un hôte mais pas sur un autre | `ingest` et `api` pointent vers des bases différentes. Utilisez la même chaîne de connexion sur les deux. |

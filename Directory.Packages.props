@@ -164,13 +164,13 @@
          rather than the Aspire.* client integrations, so what it emits is exactly what a
          plain app instrumented per each library's own README emits:
          OpenTelemetry.Instrumentation.ConfluentKafka is still alpha-only on nuget.org (never
-         had a stable release), and Npgsql 10 carries its own ActivitySource, so it needs no
+         had a stable release), and Npgsql (10+) carries its own ActivitySource, so it needs no
          instrumentation package at all. -->
     <PackageVersion Include="Aspire.Hosting.Kafka" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.ConfluentKafka" Version="0.4.0-alpha.1" />
-    <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
     <!-- The shop's LLM calls (examples/ExampleApp.Shop/LlmClients.cs): the real
          Microsoft.Extensions.AI abstractions and its UseOpenTelemetry() decorator over an
          in-process fake model, so the demo emits the same gen_ai.* spans a real app would. -->
