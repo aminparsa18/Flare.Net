@@ -23,6 +23,7 @@
 		const total = e.processed + dropped(e);
 		if (total === 0) return '—';
 		const pct = (dropped(e) / total) * 100;
+		if (pct === 0) return '0%';
 		// Any drop at all must not round to "0%".
 		return pct > 0 && pct < 0.1 ? '<0.1%' : `${pct.toFixed(pct < 10 ? 1 : 0)}%`;
 	}
