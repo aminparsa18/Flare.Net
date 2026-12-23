@@ -3,14 +3,16 @@ name: Docs site
 # Builds the docfx documentation site from docs/ (all four languages) via
 # scripts/build-docs-site.py. Pull requests only build it, with docfx warnings as errors
 # (broken links or anchors, a translated index that doesn't list every page); pushes to
-# main also deploy it to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+# main also deploy it to GitHub Pages (Settings > Pages > Source: GitHub Actions). The release
+# job in docker-publish.yml dispatches this workflow on main, so the changelog page (built from
+# the release notes) picks up a new release.
 
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'scripts/build-docs-site.py', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
+    paths: ['docs/**', 'scripts/build-docs-site.py', 'scripts/docs_reference.py', 'src/**/*Options.cs', 'db/clickhouse/*.sql', 'src/Flare.Cli/**', 'src/Flare.OpenTelemetry/**', 'src/Aspire.Flare/**', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
   pull_request:
-    paths: ['docs/**', 'scripts/build-docs-site.py', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
+    paths: ['docs/**', 'scripts/build-docs-site.py', 'scripts/docs_reference.py', 'src/**/*Options.cs', 'db/clickhouse/*.sql', 'src/Flare.Cli/**', 'src/Flare.OpenTelemetry/**', 'src/Aspire.Flare/**', 'dotnet-tools.json', 'global.json', 'src/dashboard/static/logo.png', 'src/dashboard/static/favicon.ico', '.github/workflows/docs-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -41,6 +43,8 @@ jobs:
 
       - name: Build site
         run: python3 scripts/build-docs-site.py --strict
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # the changelog page fetches the release notes
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
