@@ -69,7 +69,7 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
     <!-- Flare.Ingest: OTLP receiver -->
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
-    <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
+    <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
     <!-- Flare.Api: query API (search/filter/time-range/aggregate) over the ClickHouse
          `logs` table. OpenApi pinned at 10.0.14 to match Microsoft.Extensions.Diagnostics.HealthChecks
          above (same .NET 10 servicing train) - gives a browsable /openapi endpoint for
