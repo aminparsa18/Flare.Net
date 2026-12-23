@@ -156,7 +156,7 @@ le builder `FlareResource` renvoyé.
 |---|---|
 | `name` | Le nom du groupe de ressources Flare dans le tableau de bord Aspire. |
 | `imageTag` | Par défaut, la dernière version stable de Flare testée avec cette version du package (`"0.6.0"` dans 0.5.1), tirée des tags immuables `v*.*.*` de Docker Hub. Passez `imageTag: "edge"` pour suivre la branche `main` non publiée. Les méthodes `With*Image` réutilisent ce tag. |
-| `enableResourceGraph` | Active la page Resources du tableau de bord. Désactivé par défaut. Sous Docker, ajoute un sidecar docker-socket-proxy en lecture seule ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)) ; sous Kubernetes, un `ServiceAccount`/`Role`/`RoleBinding` restreint ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)). Désactivé, `flare-api` n'a aucun accès à Docker ni au cluster et la page affiche un état « non activé ». |
+| `enableResourceGraph` | Active la page Resources du tableau de bord. Désactivé par défaut. Sous Docker, ajoute un sidecar proxy de socket Docker, socket monté en lecture seule, qui ne répond qu'à `flare-api` et seulement à ses requêtes de liste et d'inspection des conteneurs ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md), [ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)) ; sous Kubernetes, un `ServiceAccount`/`Role`/`RoleBinding` restreint ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)). Désactivé, `flare-api` n'a aucun accès à Docker ni au cluster et la page affiche un état « non activé ». |
 
 ### Méthodes chaînées `With*`
 
@@ -190,7 +190,7 @@ les cibles Azure/AWS ne le sont pas.
   d'initialisation copiés par `COPY`) plutôt qu'un montage bind, car le chemin
   source du montage n'existe que sur la machine qui a lancé `aspire publish`.
   Un `aspire run` local nécessite donc aussi de pouvoir lancer `docker build`.
-- Le docker-socket-proxy d'`enableResourceGraph` a besoin d'un vrai hôte
+- Le proxy de socket Docker d'`enableResourceGraph` a besoin d'un vrai hôte
   Docker : son montage de `/var/run/docker.sock` exige que la machine qui lance
   `docker compose up` dispose de ce socket.
 

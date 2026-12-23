@@ -155,7 +155,7 @@ returned `FlareResource` builder.
 |---|---|
 | `name` | The Flare resource group's name in the Aspire dashboard. |
 | `imageTag` | Defaults to the latest stable Flare release this package version was tested against (`"0.6.0"` in 0.5.1), pulled from Docker Hub's immutable `v*.*.*` tags. Pass `imageTag: "edge"` to track Flare's unreleased `main` branch. The `With*Image` methods reuse this tag. |
-| `enableResourceGraph` | Turns on the dashboard's Resources page. Off by default. On Docker it adds a read-only docker-socket-proxy sidecar ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)); on Kubernetes, a scoped `ServiceAccount`/`Role`/`RoleBinding` ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)). Left off, `flare-api` gets no Docker or cluster access and the page shows a "not enabled" state. |
+| `enableResourceGraph` | Turns on the dashboard's Resources page. Off by default. On Docker it adds a Docker socket proxy sidecar with the socket mounted read-only, which answers only `flare-api`, and only its container list and inspect requests ([ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md), [ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)); on Kubernetes, a scoped `ServiceAccount`/`Role`/`RoleBinding` ([ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)). Left off, `flare-api` gets no Docker or cluster access and the page shows a "not enabled" state. |
 
 ### `With*` chain methods
 
@@ -189,7 +189,7 @@ targets are unverified.
   `COPY`-ed in) rather than a bind mount, because the bind-mount source path
   only exists on the machine that ran `aspire publish`. Local `aspire run`
   therefore needs `docker build` capability too.
-- `enableResourceGraph`'s docker-socket-proxy needs a real Docker host: its
+- `enableResourceGraph`'s Docker socket proxy needs a real Docker host: its
   `/var/run/docker.sock` bind mount requires the machine running
   `docker compose up` to have that socket.
 

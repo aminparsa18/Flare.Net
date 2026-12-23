@@ -197,7 +197,7 @@ Flare 有三条合理的本地安装路径，各自解决不同的问题，而�
 
 三个页面分别面向服务之下的基础设施，回答不同的问题：
 
-- **Resources**（`/resources`）—— Flare 自己发现的内容：它自己的 Docker 容器或 Kubernetes pod，以及它所运行的机器。在 Docker Compose 中需要一个可选的只读 Docker socket 代理，不启用就不会运行（[ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)）；在 Kubernetes 上，它通过仅限于 pod 和 service 的 RBAC 读取这两类资源（[ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)）。
+- **Resources**（`/resources`）—— Flare 自己发现的内容：它自己的 Docker 容器或 Kubernetes pod，以及它所运行的机器。在 Docker Compose 中需要一个可选的只读 Docker socket 代理，不启用就不会运行（[ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)、[ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)）；在 Kubernetes 上，它通过仅限于 pod 和 service 的 RBAC 读取这两类资源（[ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)）。
 - **Hosts**（`/hosts`）—— 每台自行上报 `hostmetrics` 的机器一行：CPU、内存、磁盘和负载，每个指标都有下钻图表。参见 [`../how-to/monitor/monitor-hosts.zh-CN.md`](../how-to/monitor/monitor-hosts.zh-CN.md)。
 - **Kubernetes**（`/kubernetes`）—— 由 Collector 的 `kubeletstats` 和 `k8s_cluster` 接收器所上报的集群，分为 Nodes、Namespaces、Workloads、Pods 和 Volumes 标签页，并可从 pod 链接到它的日志。参见 [`../how-to/monitor/monitor-kubernetes.zh-CN.md`](../how-to/monitor/monitor-kubernetes.zh-CN.md)。
 

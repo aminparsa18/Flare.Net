@@ -145,7 +145,7 @@ RBAC 对象）是构造参数；其余都是返回的 `FlareResource` 构建器�
 |---|---|
 | `name` | Flare 资源组在 Aspire 仪表板中的名称。 |
 | `imageTag` | 默认为该包版本测试过的最新稳定 Flare 版本（0.5.1 中为 `"0.6.0"`），取自 Docker Hub 上不可变的 `v*.*.*` 标签。传入 `imageTag: "edge"` 可跟踪尚未发布的 `main` 分支。`With*Image` 方法沿用这个标签。 |
-| `enableResourceGraph` | 启用仪表板的 Resources 页面，默认关闭。在 Docker 上会添加一个只读的 docker-socket-proxy sidecar（[ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)）；在 Kubernetes 上会添加受限的 `ServiceAccount`/`Role`/`RoleBinding`（[ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)）。关闭时 `flare-api` 没有任何 Docker 或集群访问权限，页面显示“未启用”状态。 |
+| `enableResourceGraph` | 启用仪表板的 Resources 页面，默认关闭。在 Docker 上会添加一个 Docker socket 代理 sidecar，socket 以只读方式挂载，只响应 `flare-api`，且只响应它的容器列表和查看请求（[ADR-0005](../../docs-internal/adr/0005-docker-socket-proxy-for-resources-page.md)、[ADR-0289](../../docs-internal/adr/0289-wollomatic-socket-proxy-for-resources-page.md)）；在 Kubernetes 上会添加受限的 `ServiceAccount`/`Role`/`RoleBinding`（[ADR-0006](../../docs-internal/adr/0006-kubernetes-resource-graph-rbac-scoping.md)）。关闭时 `flare-api` 没有任何 Docker 或集群访问权限，页面显示“未启用”状态。 |
 
 ### `With*` 链式方法
 
@@ -174,7 +174,7 @@ Kubernetes 自 `0.2.3` 起已验证；Azure/AWS 目标未验证。
 - ClickHouse 初始化会在发布时构建一个小型自定义镜像（`FROM` `AddClickHouse` 解析出的
   镜像，再用 `COPY` 加入初始化脚本），而不是使用绑定挂载，因为挂载的源路径只存在于
   运行 `aspire publish` 的机器上。因此本地 `aspire run` 也需要能执行 `docker build`。
-- `enableResourceGraph` 的 docker-socket-proxy 需要真实的 Docker 主机：它对
+- `enableResourceGraph` 的 Docker socket 代理需要真实的 Docker 主机：它对
   `/var/run/docker.sock` 的绑定挂载要求运行 `docker compose up` 的机器上存在该套接字。
 
 #### Kubernetes
