@@ -140,3 +140,6 @@ be most of the time.
 `.svelte-kit/non-ambient.d.ts`. SvelteKit 3's `svelte-kit sync` no longer writes them: env types come in through
 `$app/tsconfig` and `node_modules/$app/types`. In an old checkout the October files are still on disk and get
 type-checked; in CI they don't exist. They are harmless today (0 errors both ways), but the entries are dead.
+
+Fixed afterwards: the three entries were removed from `include`. `.svelte-kit/types/**/$types.d.ts` stays because
+`svelte-kit sync` still generates that folder. With the entries gone, local and CI check the same 11,587 files.
