@@ -163,14 +163,6 @@ folders are where "what happened and why" actually lives.
 - **Switch `Flare.OpenTelemetry` to the upstream consistent-probability sampler once it is stable.** `ConsistentProbabilitySampler`
   in `OpenTelemetry.Extensions` is prerelease only (latest `1.22.0-beta.1`). When a stable release ships, replace the package's
   own `ConsistentProbabilitySampler` with it and drop ours (ADR-0280).
-- **Investigate tsrs for the dashboard's type checking.** The dashboard is on TypeScript 7.1.2, whose `tsc` is
-  Microsoft's Go compiler (shipped as optional per-platform `@typescript/typescript-<os>-<arch>` packages). tsrs is an
-  experimental Rust port of the TypeScript 7 compiler (Cloudflare with VoidZero, incubated in the Oxc toolchain;
-  being merged with `tsc-rs`), reported up to 8x faster than TypeScript 7.0 with about 70% less memory (vendor
-  figures). Before switching, check: type-check parity with TypeScript 7 on `npm run check`; whether `svelte-check`
-  and `svelte-kit sync` (which call the TypeScript 7 API, including `@sveltejs/ts-content-mapper`) can run on it, or
-  whether it would only replace a standalone check step; how it is packaged (platform binaries vs WebAssembly) and
-  whether the dashboard Docker build on `node:22-alpine` (musl) can install it reliably; and release maturity.
 - **Re-check `Flare.Maui`'s disk-retry permission workaround on 1.22.0.** `EnableDiskRetry` turns off
   `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS` because 1.21 rejected every Android app directory.
   1.22.0 changed the checks again (ownership, user namespaces and per-operation rechecks,

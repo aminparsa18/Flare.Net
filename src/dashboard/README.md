@@ -13,6 +13,14 @@ npm install
 npm run dev -- --open
 ```
 
+## Type checking
+
+```sh
+npm run check
+```
+
+`npm run check` runs `svelte-check` on [tsrs](https://github.com/oxc-project/tsrs), a Rust port of the TypeScript 7 compiler, not on Microsoft's TypeScript. `package.json` installs it under the `typescript` name (`"typescript": "npm:tsrs@^7.1.0"`, plus an `overrides` entry that points every package's `typescript` at it). svelte-check uses whatever `typescript` resolves to when it is 7.1 or newer, so it needs no extra flag. Because of the alias, svelte-check's first line says `(typescript)` either way. To see which compiler is installed, run `node -p "require('typescript/package.json').name"`, which prints `tsrs`. There is no `tsc` command: for a bare compiler run use `npx tsrs --noEmit --runExternalCode -p tsconfig.json`, because `npx tsc` would download an unrelated npm package named `tsc`. The bare run also reports two errors in `.svelte` files under `node_modules` (in `@lucide/svelte` and `bits-ui`); Microsoft's TypeScript reports the same two, and `svelte-check` filters them out. To go back, set `typescript` to `^7.1.2` and remove the override. Measurements and the reasoning are in [docs-internal/investigations/tsrs-dashboard-type-checking.md](../../docs-internal/investigations/tsrs-dashboard-type-checking.md).
+
 ## Building
 
 ```sh
