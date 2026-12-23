@@ -32,6 +32,8 @@ builder.UseMauiApp<App>()
 
 Ajoutez vos propres noms d'`ActivitySource` et de `Meter` à `o.AdditionalSources` et `o.AdditionalMeters`, et appelez `FlareMaui.RecordException(ex)` pour les exceptions que vous gérez. Les plantages natifs sont signalés au lancement suivant ([détails](#signaler-les-plantages-natifs)) ; Windows n'est pas encore couvert. Le reste de cette page montre la configuration OpenTelemetry équivalente, câblée à la main, utile seulement si vous voulez un contrôle total ; les sections sur les clés d'ingestion, le développement local et les limites s'appliquent aux deux.
 
+Avec `o.ReportDroppedTelemetry = true`, l'application exporte aussi les compteurs du SDK OpenTelemetry pour les spans et les enregistrements de journal abandonnés avant l'envoi (file pleine, ou après l'arrêt) ; la page Ingestion les affiche sous **Abandonné dans l'application**. Voir [Voir la télémétrie perdue côté application](send-dotnet-telemetry.fr.md#voir-la-télémétrie-perdue-côté-application) pour ce qu'ils couvrent. Cela demande `ExportMetrics`, activé par défaut.
+
 ## Utiliser OTLP/HTTP, pas gRPC
 
 gRPC est peu fiable sur iOS et Android : exportez avec le protocole

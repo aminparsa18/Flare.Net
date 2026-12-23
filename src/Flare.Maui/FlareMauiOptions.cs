@@ -151,6 +151,14 @@ public sealed class FlareMauiOptions
     /// <summary>Export metrics (HttpClient metrics and any meter named in <see cref="AdditionalMeters"/>).</summary>
     public bool ExportMetrics { get; set; } = true;
 
+    /// <summary>
+    /// Export the OpenTelemetry SDK's own counts of the spans and log records its batch processors
+    /// accepted or dropped (the <c>otel.sdk.experimental</c> meter), shown per service on Flare's
+    /// Ingestion page. Off by default; needs <see cref="ExportMetrics"/>. The SDK marks these metrics
+    /// experimental, so their names can change in a later SDK release.
+    /// </summary>
+    public bool ReportDroppedTelemetry { get; set; }
+
     /// <summary>Extra <c>ActivitySource</c> names to export, for the app's own spans.</summary>
     public IList<string> AdditionalSources { get; } = new List<string>();
 

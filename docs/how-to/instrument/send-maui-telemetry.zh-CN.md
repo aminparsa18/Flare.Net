@@ -28,6 +28,8 @@ builder.UseMauiApp<App>()
 
 将你自己的 `ActivitySource` 和 `Meter` 名称加入 `o.AdditionalSources` 和 `o.AdditionalMeters`，对于你自行处理的异常，调用 `FlareMaui.RecordException(ex)`。原生崩溃会在下次启动时上报（[详情](#报告原生崩溃)）；Windows 尚未支持。本页其余部分展示等价的手动配置 OpenTelemetry 方式，仅在你需要完全控制时才用得到；摄取密钥、本地开发和限制各节对两种方式都适用。
 
+设置 `o.ReportDroppedTelemetry = true` 后，应用还会导出 OpenTelemetry SDK 对发送前丢弃的 span 和日志记录（队列已满或关闭后）的计数；摄取页面会在**应用内丢弃**下显示它们。它们涵盖的范围见[查看应用丢弃的遥测数据](send-dotnet-telemetry.zh-CN.md#查看应用丢弃的遥测数据)。需要开启 `ExportMetrics`（默认开启）。
+
 ## 使用 OTLP/HTTP，而不是 gRPC
 
 gRPC 在 iOS 和 Android 上不可靠，请使用 `HttpProtobuf` 协议导出。在代码中设置

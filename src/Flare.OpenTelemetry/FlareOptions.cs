@@ -53,6 +53,14 @@ public sealed class FlareOptions
     /// </summary>
     public bool RetryFailedExports { get; set; } = true;
 
+    /// <summary>
+    /// Export the OpenTelemetry SDK's own counts of the spans and log records its batch processors
+    /// accepted or dropped (the <c>otel.sdk.experimental</c> meter), so Flare's Ingestion page can show
+    /// telemetry the app dropped before sending it. Off by default. The SDK marks these metrics
+    /// experimental, so their names can change in a later SDK release.
+    /// </summary>
+    public bool ReportDroppedTelemetry { get; set; }
+
     /// <summary>Register ASP.NET Core instrumentation for traces and metrics. On by default.</summary>
     public bool InstrumentAspNetCore { get; set; } = true;
 

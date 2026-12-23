@@ -131,11 +131,22 @@ public static class FlareOpenTelemetryExtensions
                 metrics.AddMeter([.. options.Meters]);
             }
 
+            if (options.ReportDroppedTelemetry)
+            {
+                metrics.AddMeter(SdkSelfObservabilityMeter);
+            }
+
             metrics.AddOtlpExporter(MetricsExporterName, o => ConfigureExporter(o, options, "v1/metrics"));
         });
 
         return builder;
     }
+
+    // The SDK always creates these instruments but exports them only from a provider that adds
+    // the meter by name. The name is internal to the SDK (SdkSelfObservability.MeterName) and
+    // experimental: re-check it, and the otel.sdk.processor.* counter names Flare.Api reads
+    // (ClientDropsQueryBuilder), on each SDK bump.
+    internal const string SdkSelfObservabilityMeter = "otel.sdk.experimental";
 
     internal const string RetryKey = "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY";
 

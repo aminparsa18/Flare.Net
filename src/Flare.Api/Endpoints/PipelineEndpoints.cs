@@ -17,6 +17,7 @@ public static class PipelineEndpoints
     public static IEndpointRouteBuilder MapPipelineEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/ingestion/pipeline", HandleGetPipelineStatsAsync);
+        endpoints.MapGet("/api/ingestion/client-drops", HandleGetClientDropsAsync);
         return endpoints;
     }
 
@@ -29,5 +30,18 @@ public static class PipelineEndpoints
         var request = new PipelineStatsRequest(minutes ?? 60);
         var response = await queryService.GetPipelineStatsAsync(request, cancellationToken);
         return ApiSerialization.Write(http, response, PipelineJsonContext.Default.PipelineStatsResponse);
+    }
+
+    // Telemetry the apps themselves dropped before sending, from the OpenTelemetry SDK's own
+    // processor counters (ClientDropsQueryBuilder). ClickHouse-backed, unlike the Redis snapshot
+    // above, so it is its own request: a slow metrics scan doesn't hold up the live pipeline view.
+    private static async Task<IResult> HandleGetClientDropsAsync(
+        int? minutes,
+        HttpContext http,
+        IClientDropsQueryService queryService,
+        CancellationToken cancellationToken)
+    {
+        var response = await queryService.GetAsync(minutes ?? 60, cancellationToken);
+        return ApiSerialization.Write(http, response, PipelineJsonContext.Default.ClientDropsResponse);
     }
 }

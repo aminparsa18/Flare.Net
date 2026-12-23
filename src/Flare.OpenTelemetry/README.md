@@ -43,6 +43,10 @@ Failed exports are retried in memory: unless your app has set `OTEL_DOTNET_EXPER
 only Flare's. An app value wins, an empty value turns retry off, and so does `RetryFailedExports = false`. Retries stop
 at the export timeout (10 seconds by default), so a batch throttled by an ingest key limit is usually still dropped.
 
+`ReportDroppedTelemetry = true` (off by default) also exports the SDK's `otel.sdk.experimental` meter: its counts of the
+spans and log records the batch processors dropped because the queue was full or the app was shutting down. Flare's
+Ingestion page lists them per service under "Dropped in the app". The SDK marks these metrics experimental.
+
 Full guide: [docs/how-to/instrument/send-dotnet-telemetry.md](https://github.com/aminparsa18/Flare.Net/blob/main/docs/how-to/instrument/send-dotnet-telemetry.md).
 
 ## Status

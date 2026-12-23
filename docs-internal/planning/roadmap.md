@@ -171,12 +171,6 @@ folders are where "what happened and why" actually lives.
   and `svelte-kit sync` (which call the TypeScript 7 API, including `@sveltejs/ts-content-mapper`) can run on it, or
   whether it would only replace a standalone check step; how it is packaged (platform binaries vs WebAssembly) and
   whether the dashboard Docker build on `node:22-alpine` (musl) can install it reliably; and release maturity.
-- **Show client-side telemetry drops.** OpenTelemetry .NET's experimental `otel.sdk.experimental` meter counts
-  spans and log records each batch processor accepted or dropped (`otel.sdk.processor.span.processed`,
-  `otel.sdk.processor.log.processed`, `error.type` = `queue_full` or `already_shutdown`); 1.22.0 fixed it counting
-  unsampled spans. Add an opt-in to `Flare.OpenTelemetry` and `Flare.Maui` that subscribes to the meter, and show
-  drops per service (a Service page or Ingest-stats panel), so "data is missing" can be told apart from "the app
-  dropped it". The names are experimental: re-check them on each SDK bump.
 - **Re-check `Flare.Maui`'s disk-retry permission workaround on 1.22.0.** `EnableDiskRetry` turns off
   `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS` because 1.21 rejected every Android app directory.
   1.22.0 changed the checks again (ownership, user namespaces and per-operation rechecks,

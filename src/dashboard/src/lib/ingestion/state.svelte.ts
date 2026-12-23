@@ -14,7 +14,7 @@
 // AlertEvaluationWorker/ClickHouseFlushWorker use server-side, just client-side here.
 
 import { getIngestionStats, type IngestionProtocol, type IngestionSignal, type IngestionStatsResponse } from '#lib/ingestion-api.ts';
-import { getPipelineStats, type PipelineStatsResponse } from '#lib/pipeline-api.ts';
+import { getClientDrops, getPipelineStats, type ClientDropsResponse, type PipelineStatsResponse } from '#lib/pipeline-api.ts';
 import * as m from '#lib/paraglide/messages.js';
 
 export type IngestionWindowPreset = '15m' | '1h' | '6h' | '24h';
@@ -49,6 +49,10 @@ export class IngestionState {
 
 	stats = $state.raw<IngestionStatsResponse | null>(null);
 	pipeline = $state.raw<PipelineStatsResponse | null>(null);
+	// Fetched alongside the two above but failing on its own: a slow or failed metrics scan
+	// shows up in ClientDropsTable rather than as the page-level error.
+	clientDrops = $state.raw<ClientDropsResponse | null>(null);
+	clientDropsError = $state<string | null>(null);
 	loading = $state(false);
 	error = $state<string | null>(null);
 
@@ -76,6 +80,7 @@ export class IngestionState {
 		// on screen.
 		if (!this.stats) this.loading = true;
 		this.error = null;
+		void this.#loadClientDrops(abort);
 		try {
 			const [stats, pipeline] = await Promise.all([
 				getIngestionStats(this.#minutes(), abort.signal),
@@ -92,9 +97,22 @@ export class IngestionState {
 		}
 	}
 
+	async #loadClientDrops(abort: AbortController): Promise<void> {
+		try {
+			const drops = await getClientDrops(this.#minutes(), abort.signal);
+			if (abort.signal.aborted) return;
+			this.clientDrops = drops;
+			this.clientDropsError = null;
+		} catch (err) {
+			if (abort.signal.aborted) return;
+			this.clientDropsError = err instanceof Error ? err.message : String(err);
+		}
+	}
+
 	setWindowPreset(preset: IngestionWindowPreset): void {
 		if (this.windowPreset === preset) return;
 		this.windowPreset = preset;
+		this.clientDrops = null;
 		this.stats = null; // force the spinner - a new window is a genuinely different query, not a background refresh
 		void this.load();
 	}
