@@ -30,8 +30,9 @@
 ```sh
 mkdir flare-metrics && cd flare-metrics
 dotnet new console
-dotnet add package OpenTelemetry.Extensions.Hosting --version 1.20.1
-dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.20.1
+dotnet add package OpenTelemetry.Extensions.Hosting --version 1.22.0
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.22.0
+dotnet add package Microsoft.Extensions.Hosting
 ```
 
 Замените `Program.cs` на:

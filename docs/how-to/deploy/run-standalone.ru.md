@@ -106,8 +106,8 @@ ClickHouse, Redis, приёмник OTLP, API запросов и панель �
 <summary><strong>Microsoft.Extensions.Logging</strong> (нативно — <code>ILogger</code>, без моста)</summary>
 
 ```sh
-dotnet add package OpenTelemetry.Extensions.Hosting --version 1.20.1
-dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.20.1
+dotnet add package OpenTelemetry.Extensions.Hosting --version 1.22.0
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.22.0
 ```
 
 ```csharp
@@ -159,8 +159,8 @@ ZLogger как ещё одного поставщика логирования �
 него:
 
 ```sh
-dotnet add package OpenTelemetry.Extensions.Hosting --version 1.20.1
-dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.20.1
+dotnet add package OpenTelemetry.Extensions.Hosting --version 1.22.0
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.22.0
 dotnet add package ZLogger --version 2.5.10
 ```
 

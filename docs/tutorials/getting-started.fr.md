@@ -51,8 +51,9 @@ n'importe où en dehors du checkout de `Flare.Net` :
 ```sh
 mkdir flare-hello && cd flare-hello
 dotnet new console
-dotnet add package OpenTelemetry.Extensions.Hosting --version 1.20.1
-dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.20.1
+dotnet add package OpenTelemetry.Extensions.Hosting --version 1.22.0
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.22.0
+dotnet add package Microsoft.Extensions.Hosting
 ```
 
 Remplacez `Program.cs` par :
