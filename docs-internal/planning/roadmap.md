@@ -176,8 +176,8 @@ folders are where "what happened and why" actually lives.
   `src/CommunityToolkit.Aspire.Hosting.Flare/README.md` from the nonexistent `learn.microsoft.com/dotnet/aspire/community-toolkit/hosting-flare`
   to `https://aspire.dev/integrations/observability/flare/flare-get-started/`.
 - **Docs site (https://aminparsa18.github.io/Flare.Net/) follow-ups.** Built by `scripts/build-docs-site.py` (docfx, one site per language).
-  - **API reference** for the client packages (`Flare.OpenTelemetry`, `Flare.Aspire`, maybe `Flare.Maui`) from their XML docs, the
-    way TantivyDotNet's site does it. Check the XML doc comments are worth publishing first.
+  - **Flare.Maui in the API reference** (`/api/` has Flare.OpenTelemetry and Flare.Aspire). Its entry point `UseFlare` is
+    only compiled for the android/ios targets, so the docs workflow would need the MAUI workloads to build it.
   - **Retranslate the 24 stale pages** (×3 languages) the build now warns about; `build-docs-site.py --stage-only --list-stale`.
   - **Versioned docs** (`/v0.7/` beside latest), once people run older releases and need matching docs.
   - **Custom domain** (e.g. `docs.<domain>`), if the marketing site gets one. Add a `robots.txt` pointing at each language's

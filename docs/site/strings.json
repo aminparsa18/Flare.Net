@@ -19,7 +19,8 @@
     "changelog": "Changelog",
     "configOptions": "Configuration options",
     "clickhouseSchema": "ClickHouse schema",
-    "cliHelp": "flare command help"
+    "cliHelp": "flare command help",
+    "api": "API"
   },
   "ru": {
     "homeTitle": "Документация Flare",
@@ -41,7 +42,8 @@
     "changelog": "Журнал изменений",
     "configOptions": "Параметры конфигурации",
     "clickhouseSchema": "Схема ClickHouse",
-    "cliHelp": "Справка по командам flare"
+    "cliHelp": "Справка по командам flare",
+    "api": "API"
   },
   "fr": {
     "homeTitle": "Documentation de Flare",
@@ -63,7 +65,8 @@
     "changelog": "Journal des modifications",
     "configOptions": "Options de configuration",
     "clickhouseSchema": "Schéma ClickHouse",
-    "cliHelp": "Aide des commandes flare"
+    "cliHelp": "Aide des commandes flare",
+    "api": "API"
   },
   "zh-CN": {
     "homeTitle": "Flare 文档",
@@ -85,6 +88,7 @@
     "changelog": "更新日志",
     "configOptions": "配置选项",
     "clickhouseSchema": "ClickHouse 表结构",
-    "cliHelp": "flare 命令帮助"
+    "cliHelp": "flare 命令帮助",
+    "api": "API"
   }
 }
