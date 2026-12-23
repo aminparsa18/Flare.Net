@@ -738,6 +738,7 @@ public sealed partial record AlertRuleRequest
         return legacyChannelCount switch
         {
             0 => "One of channelIds, webhookUrl, telegramBotToken/telegramChatId, emailTo, or pagerDutyRoutingKey is required.",
+            1 when hasEmail => Flare.Api.Alerting.EmailAddresses.ValidateRecipients(EmailTo, "emailTo"),
             1 => null,
             _ => "webhookUrl, telegramBotToken/telegramChatId, emailTo, and pagerDutyRoutingKey are mutually exclusive - a rule's legacy inline channel is exactly one of them.",
         };

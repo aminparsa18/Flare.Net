@@ -229,5 +229,6 @@ can sign in with the `Identity:Admin:*` account if you set one.
 | `42501: permission denied for schema public` | The role does not own the database. Run `ALTER DATABASE flare_identity OWNER TO flare;`, or `GRANT CREATE ON SCHEMA public TO flare;`. |
 | `3F000: no schema has been selected to create in` | `Search Path` names a schema that does not exist. Run `CREATE SCHEMA` (step 3). |
 | `No password has been provided but the backend requires one` | The connection string has no password. This usually means an Aspire Azure resource using Entra ID. Call `WithPasswordAuthentication`. |
+| `Couldn't set multiplexing (Parameter 'multiplexing')` | Npgsql 11 removed multiplexing. Delete `Multiplexing` and `Write Coalescing Buffer Threshold Bytes` from the connection string. |
 | The first start times out on Neon | Add `Timeout=30` so the compute has time to wake up. |
 | Login works on one host but not another | `ingest` and `api` point at different databases. Use the same connection string on both. |

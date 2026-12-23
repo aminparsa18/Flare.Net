@@ -35,6 +35,16 @@ public class AlertChannelValidationTests
         Assert.Null(request.ValidateChannel());
     }
 
+    [Theory]
+    [InlineData("oncall")]
+    [InlineData("a@example.com; oncall")]
+    public void EmailOnly_WithAddressWithoutDomain_IsInvalid(string emailTo)
+    {
+        var request = Build(emailTo: emailTo);
+
+        Assert.Contains("'oncall'", request.ValidateChannel());
+    }
+
     [Fact]
     public void PagerDutyOnly_IsValid()
     {

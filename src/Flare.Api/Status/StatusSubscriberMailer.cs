@@ -52,9 +52,10 @@ public sealed class StatusSubscriberMailer(IOptions<EmailOptions> email, IOption
         }
 
         var publicUrl = links.Value.PublicUrl;
-        var messages = recipients.Select(r => BuildIncident(email.Value.From, page, incident, update, components, publicUrl, r)).ToList();
         try
         {
+            // Built inside the try: an Email:From MimeKit can't parse fails the send like any SMTP error.
+            var messages = recipients.Select(r => BuildIncident(email.Value.From, page, incident, update, components, publicUrl, r)).ToList();
             return await SendAsync(messages, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

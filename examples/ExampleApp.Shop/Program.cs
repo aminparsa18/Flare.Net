@@ -33,7 +33,7 @@ builder.Services.AddOpenTelemetry()
         // consumer groups. Builders made that way need their ActivitySource/Meter
         // subscribed by hand, per that package's README.
         .AddSource(KafkaClients.InstrumentationName)
-        // Npgsql 10 ships its own ActivitySource - no instrumentation package, just
+        // Npgsql (10+) ships its own ActivitySource - no instrumentation package, just
         // subscribe to it.
         .AddSource("Npgsql")
         // Microsoft.Extensions.AI's UseOpenTelemetry() decorator, named in LlmClients.

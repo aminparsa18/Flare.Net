@@ -138,7 +138,7 @@ public sealed record DashboardScheduleRequest
             return $"recipients must list at most {MaxRecipients} addresses.";
         }
 
-        if (recipients.Any(r => !MimeKit.MailboxAddress.TryParse(r, out var mailbox) || !mailbox.Address.Contains('@')))
+        if (recipients.Any(r => !Flare.Api.Alerting.EmailAddresses.IsValid(r)))
         {
             return "recipients contains an address that is not a valid email address.";
         }

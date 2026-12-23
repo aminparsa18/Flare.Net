@@ -193,6 +193,7 @@ public sealed partial record NotificationChannelRequest
             NotificationChannelType.Telegram when hasWebhook || hasEmail || hasPagerDuty => "Only telegramBotToken/telegramChatId may be set when type is Telegram.",
             NotificationChannelType.Email when !hasEmail => "emailTo is required when type is Email.",
             NotificationChannelType.Email when hasWebhook || hasBotToken || hasChatId || hasPagerDuty => "Only emailTo may be set when type is Email.",
+            NotificationChannelType.Email => Flare.Api.Alerting.EmailAddresses.ValidateRecipients(EmailTo, "emailTo"),
             NotificationChannelType.PagerDuty when !hasPagerDuty => "pagerDutyRoutingKey is required when type is PagerDuty.",
             NotificationChannelType.PagerDuty when hasWebhook || hasBotToken || hasChatId || hasEmail => "Only pagerDutyRoutingKey may be set when type is PagerDuty.",
             _ => null,

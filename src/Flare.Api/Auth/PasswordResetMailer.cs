@@ -37,19 +37,19 @@ public sealed class PasswordResetMailer(IOptions<EmailOptions> email, IOptions<A
     public async Task<bool> SendAsync(string to, string link, CancellationToken cancellationToken, bool invite = false)
     {
         var opts = email.Value;
-        var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse(opts.From));
-        message.To.Add(MailboxAddress.Parse(to));
-        message.Subject = invite ? "You're invited to Flare" : "Reset your Flare password";
-        message.Body = new TextPart("plain")
-        {
-            Text = invite
-                ? $"You've been invited to Flare.\n\nSet your password (the link works once and expires in 3 days):\n{link}\n"
-                : $"Someone asked to reset the password for this Flare account.\n\nSet a new password (the link works once and expires in 1 hour):\n{link}\n\nIf this wasn't you, ignore this email - your password is unchanged.\n",
-        };
-
         try
         {
+            var message = new MimeMessage();
+            message.From.Add(MailboxAddress.Parse(opts.From));
+            message.To.Add(MailboxAddress.Parse(to));
+            message.Subject = invite ? "You're invited to Flare" : "Reset your Flare password";
+            message.Body = new TextPart("plain")
+            {
+                Text = invite
+                    ? $"You've been invited to Flare.\n\nSet your password (the link works once and expires in 3 days):\n{link}\n"
+                    : $"Someone asked to reset the password for this Flare account.\n\nSet a new password (the link works once and expires in 1 hour):\n{link}\n\nIf this wasn't you, ignore this email - your password is unchanged.\n",
+            };
+
             using var client = new SmtpClient();
             await client.ConnectAsync(opts.Host, opts.Port, opts.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto, cancellationToken);
             if (!string.IsNullOrWhiteSpace(opts.Username))

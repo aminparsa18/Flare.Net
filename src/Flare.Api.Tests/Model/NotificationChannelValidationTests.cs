@@ -62,6 +62,16 @@ public class NotificationChannelValidationTests
         Assert.Null(request.ValidateDestination());
     }
 
+    [Theory]
+    [InlineData("oncall")]
+    [InlineData("a@example.com, oncall")]
+    public void Email_WithAddressWithoutDomain_IsInvalid(string emailTo)
+    {
+        var request = Build(NotificationChannelType.Email, emailTo: emailTo);
+
+        Assert.Contains("'oncall'", request.ValidateDestination());
+    }
+
     [Fact]
     public void Email_WithoutEmailTo_IsInvalid()
     {
