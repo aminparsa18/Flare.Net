@@ -34,7 +34,8 @@ folders are where "what happened and why" actually lives.
     that publish it in the OTEP 4947 thread-local (`otel_thread_ctx_v1`, reader merged in
     `interpreter/threadcontext`). OpenTelemetry .NET doesn't publish it yet
     ([opentelemetry-dotnet#7404](https://github.com/open-telemetry/opentelemetry-dotnet/issues/7404),
-    unassigned); the OTEP rates .NET feasible through a native library. Re-check on each SDK release.
+    unassigned; still absent in 1.22.0); the OTEP rates .NET feasible through a native library. Re-check on
+    each SDK release.
   - **Auto-instrumentation path, doable now.** The opentelemetry-dotnet-instrumentation continuous
     profiler already records the span context per sample but ships only a console exporter (its OTLP
     profiles exporter lives in integration tests). A Flare plugin exporter that maps its samples to
@@ -160,8 +161,34 @@ folders are where "what happened and why" actually lives.
   `scripts/bench.sh` and commit the run, including the new `request-decompression` suite (gzip vs zstd decode
   cost and allocations for OTLP export requests), which has had only an in-process dry run.
 - **Switch `Flare.OpenTelemetry` to the upstream consistent-probability sampler once it is stable.** `ConsistentProbabilitySampler`
-  in `OpenTelemetry.Extensions` is prerelease only (latest `1.21.0-beta.1`). When a stable release ships, replace the package's
+  in `OpenTelemetry.Extensions` is prerelease only (latest `1.22.0-beta.1`). When a stable release ships, replace the package's
   own `ConsistentProbabilitySampler` with it and drop ours (ADR-0280).
+- **Re-verify the docs' OpenTelemetry .NET pins on 1.22.0.** The repo is on 1.22.0, but
+  `docs/reference/otlp-logger-versions.md` and the `--version 1.20.1` install lines in `run-standalone`,
+  `getting-started`, `first-trace` and `first-dashboard` (all four languages) still pin 1.20.1, verified live on
+  2026-10-22. Send logs, traces and metrics over gRPC and HTTP/protobuf from a 1.22.0 app, then bump every pin and
+  the "re-verified" sentence together.
+- **Let `Flare.OpenTelemetry` back off on ingest-key limits.** Since 1.22.0 the exporter's experimental retry reads the
+  `RetryInfo` in our trailers-only gRPC `RESOURCE_EXHAUSTED` and honours `Retry-After` on every retryable HTTP status
+  ([opentelemetry-dotnet#8215](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8215)), which is the
+  throttling shape `IngestKeyLimitRejection` sends (ADR-0051). Without retry, a throttled .NET app still drops the
+  batch. Retry is switched on only through `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY`, so decide whether
+  `AddFlareTelemetry` sets it to `in_memory` when unset (as `Flare.Maui` does for `disk`) or only documents it, and
+  say which in the ingest-key limits how-to.
+- **Show client-side telemetry drops.** OpenTelemetry .NET's experimental `otel.sdk.experimental` meter counts
+  spans and log records each batch processor accepted or dropped (`otel.sdk.processor.span.processed`,
+  `otel.sdk.processor.log.processed`, `error.type` = `queue_full` or `already_shutdown`); 1.22.0 fixed it counting
+  unsampled spans. Add an opt-in to `Flare.OpenTelemetry` and `Flare.Maui` that subscribes to the meter, and show
+  drops per service (a Service page or Ingest-stats panel), so "data is missing" can be told apart from "the app
+  dropped it". The names are experimental: re-check them on each SDK bump.
+- **Re-check `Flare.Maui`'s disk-retry permission workaround on 1.22.0.** `EnableDiskRetry` turns off
+  `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_CHECK_PERMISSIONS` because 1.21 rejected every Android app directory.
+  1.22.0 changed the checks again (ownership, user namespaces and per-operation rechecks,
+  [#8160](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8160),
+  [#8214](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8214)). On an Android device and an iPhone,
+  start with the check on; drop the workaround if both pass. Either way, `EnableDiskRetry` pre-creates the directory
+  with default permissions, and 1.22.0 creates its own as user-only but leaves existing ones alone. Create it with a
+  user-only `UnixCreateMode` too.
 - **Retire `Flare.Hosting.Aspire`** ([ADR-0281](../adr/0281-aspire-integration-moves-to-community-toolkit.md)). Once
   [CommunityToolkit/Aspire#2610](https://github.com/CommunityToolkit/Aspire/pull/2610) (the missing hosting features) merges and
   ships, move `examples/ExampleApp.AppHost` to `CommunityToolkit.Aspire.Hosting.Flare` and delete `src/Aspire.Hosting.Flare`. The
