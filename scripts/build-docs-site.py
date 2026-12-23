@@ -20,6 +20,11 @@ runs docfx on each one:
 - Every page gets a meta description (its first paragraph), a "Last updated" date
   (the last commit touching its source file, so CI needs full history), and, after
   docfx runs, canonical/hreflang links and Open Graph/Twitter tags for link previews.
+- reference/changelog.md is generated from the GitHub release notes (GITHUB_TOKEN, if set,
+  authenticates the request), so a release shows up on the next site build.
+- Translated pages whose English source changed since they were translated are counted
+  in a build warning (--list-stale names them): by their source-sha256 marker, or by git
+  history for pages without one.
 - A relative link that points outside docs/ (an ADR, a source file, a migration)
   is rewritten to its GitHub URL, because the site only holds docs/. A link to a
   docs/ folder goes to the landing page.
@@ -29,19 +34,23 @@ Usage:
   python3 scripts/build-docs-site.py --strict         # docfx warnings are errors (what CI runs)
   python3 scripts/build-docs-site.py --lang en        # one language only (faster local iteration)
   python3 scripts/build-docs-site.py --stage-only     # stage the sources, skip docfx
+  python3 scripts/build-docs-site.py --stage-only --list-stale   # which translations are behind
   dotnet docfx serve artifacts/docs-site/_site        # preview
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
+import os
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -209,18 +218,93 @@ def front_matter(meta: dict) -> str:
     return "---\n" + "".join(f"{k}: {json.dumps(v, ensure_ascii=False)}\n" for k, v in meta.items()) + "---\n\n"
 
 
-def git_last_updated() -> dict[str, str]:
-    """Repo-relative path -> date (YYYY-MM-DD) of the last commit touching it, for files under docs/."""
-    log = subprocess.run(["git", "log", "--format=%x00%cs", "--name-only", "--", "docs"],
+def git_last_updated() -> dict[str, tuple[int, str]]:
+    """Repo-relative path -> (commit time, YYYY-MM-DD) of the last commit touching it, for files under docs/."""
+    log = subprocess.run(["git", "log", "--format=%x00%ct %cs", "--name-only", "--", "docs"],
                          cwd=REPO, capture_output=True, text=True, check=True).stdout
-    dates: dict[str, str] = {}
-    current = ""
+    dates: dict[str, tuple[int, str]] = {}
+    current = (0, "")
     for line in log.splitlines():
         if line.startswith("\x00"):
-            current = line[1:]
+            ts, day = line[1:].split(" ", 1)
+            current = (int(ts), day)
         elif line and line not in dates:
             dates[line] = current
     return dates
+
+
+MARKER_RE = re.compile(r"source-sha256:([0-9a-f]+)")
+
+
+def stale_translations(updated: dict[str, tuple[int, str]]) -> dict[str, list[str]]:
+    """Language code -> translated pages whose English source changed after they were translated.
+
+    A page that records `source-sha256` (scripts/translate-docs.py and the hand translations
+    write it) is stale when the English file's hash no longer matches. A page without the
+    marker falls back to git: stale when the English file has a later commit than it.
+    """
+    stale: dict[str, list[str]] = {code: [] for code, suffix, _ in LANGS if suffix}
+    for rel in english_pages():
+        src = DOCS / rel
+        for code, suffix, _ in LANGS:
+            translated = DOCS / rel.with_name(rel.stem + suffix + ".md")
+            if not suffix or not translated.exists():
+                continue
+            head = translated.read_text(encoding="utf-8")[:600]
+            if m := MARKER_RE.search(head):
+                is_stale = hashlib.sha256(src.read_bytes()).hexdigest()[:16] != m.group(1)
+            else:
+                key = lambda p: updated.get(p.relative_to(REPO).as_posix(), (0, ""))[0]  # noqa: E731
+                is_stale = key(src) > key(translated)
+            if is_stale:
+                stale[code].append(translated.relative_to(REPO).as_posix())
+    return stale
+
+
+RELEASES_API = "https://api.github.com/repos/aminparsa18/Flare.Net/releases?per_page=100"
+
+
+def changelog_page() -> str:
+    """reference/changelog.md: every published GitHub release's notes, newest first.
+
+    The release job generates the notes, so this page is fetched rather than kept by hand.
+    GITHUB_TOKEN, when set (CI), avoids the unauthenticated rate limit. Without network
+    access the page just points at GitHub's releases list.
+    """
+    out = [front_matter({"description": "Release notes for every Flare release, newest first."}), "# Changelog\n\n"]
+    req = urllib.request.Request(RELEASES_API, headers={"Accept": "application/vnd.github+json"})
+    if token := os.environ.get("GITHUB_TOKEN"):
+        req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            releases = json.load(resp)
+    except (OSError, ValueError) as e:
+        print(f"warning: couldn't fetch the release notes ({e}); the changelog page links to GitHub instead",
+              file=sys.stderr)
+        return "".join(out) + f"See the [releases on GitHub]({GITHUB}/releases).\n"
+
+    out.append(f"The release notes of every Flare release, as published on [GitHub]({GITHUB}/releases). "
+               "Each release's notes list the upgrade steps, the schema migrations it applies and what's new.\n")
+    for r in releases:
+        if r.get("draft"):
+            continue
+        tag, day = r["tag_name"], (r.get("published_at") or "")[:10]
+        body = (r.get("body") or "").replace("\r\n", "\n")
+        # The notes start with their own "# Flare vX" title; the release heading replaces it,
+        # and every other heading moves down a level so it nests under that release.
+        body = re.sub(r"\A\s*# [^\n]*\n", "", body)
+        lines, in_fence = [], False
+        for line in body.splitlines():
+            if FENCE_RE.match(line):
+                in_fence = not in_fence
+            elif not in_fence and re.match(r"#{1,4} ", line):
+                line = "#" + line
+            lines.append(line)
+        prerelease = " (pre-release)" if r.get("prerelease") else ""
+        out.append(f"\n## {tag}{prerelease}\n\n")
+        out.append(f'<p class="flare-updated">{html.escape(day)} · <a href="{html.escape(r["html_url"])}">GitHub release</a></p>\n\n')
+        out.append("\n".join(lines).strip() + "\n")
+    return "".join(out)
 
 
 def section_page(group: dict, section: str, purpose: str, descriptions: dict[str, str]) -> str:
@@ -343,7 +427,10 @@ def write_toc(path: Path, items: list[dict], prefix: str, indent: int = 0) -> li
     return lines
 
 
-def stage(code: str, suffix: str, outdir: str, updated: dict[str, str]) -> Path:
+def stage(code: str, suffix: str, outdir: str, updated: dict[str, tuple[int, str]],
+          generated: dict[str, tuple[str, str]]) -> Path:
+    """Stage one language's site. `generated`: docs-relative path -> (strings.json nav-label key,
+    page Markdown), for pages built from somewhere other than docs/ (the changelog)."""
     dest = OUT / "src" / code
     if dest.exists():
         shutil.rmtree(dest)
@@ -366,7 +453,7 @@ def stage(code: str, suffix: str, outdir: str, updated: dict[str, str]) -> Path:
         text = src.read_text(encoding="utf-8")
         descriptions[rel.as_posix()] = desc = page_description(text, rel, titles)
         body = rewrite_markdown(text, rel).rstrip() + "\n"
-        if date := updated.get(src.relative_to(REPO).as_posix()):
+        if date := updated.get(src.relative_to(REPO).as_posix(), (0, ""))[1]:
             body += (f'\n<p class="flare-updated"><i class="bi bi-clock-history"></i> '
                      f'{html.escape(strings["lastUpdated"])}: <time datetime="{date}">{date}</time></p>\n')
         target = dest / rel
@@ -389,6 +476,14 @@ def stage(code: str, suffix: str, outdir: str, updated: dict[str, str]) -> Path:
     if listed != expected:
         missing, extra = sorted(expected - listed), sorted(listed - expected)
         sys.exit(f"{readme_path.name}: 'All pages' list doesn't match docs/ (missing: {missing}, unknown: {extra})")
+
+    # Generated pages: written into the staged tree and listed at the end of their section.
+    for href, (label_key, text) in generated.items():
+        (dest / href).parent.mkdir(parents=True, exist_ok=True)
+        (dest / href).write_text(text, encoding="utf-8")
+        descriptions[href] = page_description(text, Path(href), titles)
+        group = next(g for g in groups if next(iter_items(g["items"]))["href"].startswith(href.split("/")[0] + "/"))
+        group["items"].append({"name": strings[label_key], "href": href})
     nav, sections = [], []
     for group in groups:
         hrefs = [i["href"] for i in iter_items(group["items"])]
@@ -456,6 +551,7 @@ def main() -> int:
     ap.add_argument("--lang", action="append", help="only build these language codes (repeatable)")
     ap.add_argument("--strict", action="store_true", help="treat docfx warnings as errors")
     ap.add_argument("--stage-only", action="store_true", help="stage sources without running docfx")
+    ap.add_argument("--list-stale", action="store_true", help="list each translated page whose English source has changed since")
     args = ap.parse_args()
 
     langs = [l for l in LANGS if not args.lang or l[0] in args.lang]
@@ -463,8 +559,9 @@ def main() -> int:
         shutil.rmtree(OUT / "_site")
 
     updated = git_last_updated()
+    generated = {"reference/changelog.md": ("changelog", changelog_page())}
     for code, suffix, outdir in langs:
-        dest = stage(code, suffix, outdir, updated)
+        dest = stage(code, suffix, outdir, updated, generated)
         print(f"staged {code} -> {dest.relative_to(REPO)}")
         if args.stage_only:
             continue
@@ -475,6 +572,18 @@ def main() -> int:
             print(f"docfx failed for {code}", file=sys.stderr)
             return 1
         add_head_tags(OUT / "_site" / outdir if outdir else OUT / "_site", code, outdir)
+
+    stale = stale_translations(updated)
+    if any(stale.values()):
+        counts = ", ".join(f"{code} {len(pages)}" for code, pages in stale.items() if pages)
+        msg = f"translations older than their English page: {counts}"
+        if args.list_stale:
+            for pages in stale.values():
+                print("\n".join(f"  stale: {p}" for p in pages))
+        else:
+            msg += " (--list-stale lists them)"
+        # A warning, not an error: a stale translation still reads, it's just behind.
+        print(f"::warning title=Stale translations::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"warning: {msg}")
 
     if not args.stage_only:
         (OUT / "_site" / ".nojekyll").write_text("")
