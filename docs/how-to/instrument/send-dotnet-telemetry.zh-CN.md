@@ -60,6 +60,7 @@ builder.AddFlareTelemetry(o =>
 | `ApiKey` | 无 | 以 `Authorization: Bearer` 发送。参见[摄取密钥](#使用摄取密钥)。 |
 | `ServiceName`、`ServiceVersion` | 应用现有的资源 | `service.name` 和 `service.version` 属性。 |
 | `TraceSampleRatio` | `1` | 保留新追踪的比例，取值 0 到 1。 |
+| `RetryFailedExports` | `true` | 在内存中重试失败的导出。参见[重试失败的导出](#重试失败的导出)。 |
 | `InstrumentAspNetCore`、`InstrumentHttpClient`、`InstrumentRuntime` | `true` | 关闭某个内置插桩。 |
 | `ActivitySources`、`Meters` | 空 | 要导出的你自己的 `ActivitySource` 和 `Meter` 名称。 |
 
@@ -100,6 +101,15 @@ builder.AddFlareTelemetry("http://flare:4317", apiKey);
 ```
 
 不要把密钥放进源码管理：请从配置或密钥存储中读取。
+
+## 重试失败的导出
+
+该辅助方法默认开启 OpenTelemetry 导出器的内存重试：在 Flare.Ingest 重启期间失败的批次，或收到 `503`、gRPC `UNAVAILABLE` 的批次，会被重新发送，而不是丢弃（[ADR-0288](../../../docs-internal/adr/0288-flare-opentelemetry-in-memory-export-retry.md)）。它的做法是：如果应用没有设置 `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY`，就在应用的配置中把它设为 `in_memory`。由此有两点：
+
+- **它对应用中的所有 OTLP 导出器生效**，包括发往其他后端的导出器。SDK 对整个应用只读取一次该设置。
+- **以您自己的值为准。** 把 `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY` 设为 `disk`（并设置 `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_DIRECTORY_PATH`）可把失败的批次保存到磁盘，设为空值则关闭重试。`o.RetryFailedExports = false`（或 `Flare__RetryFailedExports=false`）同样不开启重试。
+
+重试的等待时间不会超过导出超时（默认 10 秒）。这对[摄取密钥限制](../admin/configure-authentication.zh-CN.md#摄取-api-密钥)很重要：密钥超过每分钟上限时，Flare 会要求应用等到下一分钟；超过每日上限时则等到 UTC 午夜。如果需要等待的时间超过剩余时间，批次会立即被丢弃，因此内存重试只能在一分钟的最后几秒挽救被限流的批次。如果被限流的批次必须保留，请使用磁盘重试，或用 `OTEL_EXPORTER_OTLP_TIMEOUT`（毫秒）调大导出器的超时，但导出线程也会等待同样长的时间。
 
 ## 与其他导出器一起使用
 

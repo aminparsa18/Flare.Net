@@ -44,6 +44,15 @@ public sealed class FlareOptions
     /// </summary>
     public double TraceSampleRatio { get; set; } = 1.0;
 
+    /// <summary>
+    /// Retry a failed export (Flare.Ingest restarting, a <c>503</c> or gRPC <c>UNAVAILABLE</c>, a throttled
+    /// ingest key) with the exporter's in-memory retry. On by default. It works by setting
+    /// <c>OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory</c> in the app's configuration when the app has not set
+    /// that key itself, so it applies to every OTLP exporter in the app, and a value the app sets (including an
+    /// empty one, which turns retry off) wins. Retries never outlast the export timeout (10 seconds by default).
+    /// </summary>
+    public bool RetryFailedExports { get; set; } = true;
+
     /// <summary>Register ASP.NET Core instrumentation for traces and metrics. On by default.</summary>
     public bool InstrumentAspNetCore { get; set; } = true;
 

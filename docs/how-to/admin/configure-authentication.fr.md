@@ -269,10 +269,16 @@ machines), séparément des comptes utilisateurs.
   octets d'une clé par minute UTC et par jour UTC, avec un interrupteur
   d'activation. Les événements sont les enregistrements de journal, les
   spans et les points de données de métriques. Une clé qui atteint son
-  plafond reçoit une réponse de limitation OTLP réessayable — HTTP `429`
+  plafond reçoit une réponse de limitation OTLP réessayable : HTTP `429`
   avec `Retry-After`, ou gRPC `RESOURCE_EXHAUSTED` avec un délai
-  `RetryInfo` — afin que les exportateurs temporisent et réessaient au
-  lieu de perdre des données. La même page affiche l'utilisation de
+  `RetryInfo`. Le délai court jusqu'à la minute UTC suivante, ou jusqu'à
+  minuit UTC pour un plafond journalier. Un exportateur dont les nouvelles
+  tentatives sont activées attend et renvoie au lieu de perdre les
+  données, mais seulement si l'attente tient dans son délai d'export : un
+  exportateur à délai court peut donc encore perdre un lot limité. Pour
+  les applications .NET, voir
+  [Réessayer les exports en échec](../instrument/send-dotnet-telemetry.fr.md#réessayer-les-exports-en-échec).
+  La même page affiche l'utilisation de
   chaque clé pour la minute et le jour en cours. Les limites ne
   s'appliquent que lorsque `Auth:IngestKeyRequired=true` (sinon un
   exportateur pourrait simplement omettre la clé), jamais à

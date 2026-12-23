@@ -38,6 +38,11 @@ The exporter is registered under its own names (`flare-logs`, `flare-traces`, `f
 has, such as the Aspire dashboard's. Inside an Aspire AppHost, prefer
 [`Flare.Aspire`](https://www.nuget.org/packages/Flare.Aspire), which reads the address `.WithReference(flare)` injects.
 
+Failed exports are retried in memory: unless your app has set `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY`, the call sets it to
+`in_memory` in the app's configuration (not the process environment). That reaches every OTLP exporter in the app, not
+only Flare's. An app value wins, an empty value turns retry off, and so does `RetryFailedExports = false`. Retries stop
+at the export timeout (10 seconds by default), so a batch throttled by an ingest key limit is usually still dropped.
+
 Full guide: [docs/how-to/instrument/send-dotnet-telemetry.md](https://github.com/aminparsa18/Flare.Net/blob/main/docs/how-to/instrument/send-dotnet-telemetry.md).
 
 ## Status

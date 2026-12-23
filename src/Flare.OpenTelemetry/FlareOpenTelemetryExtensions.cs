@@ -62,6 +62,11 @@ public static class FlareOpenTelemetryExtensions
         configure?.Invoke(options);
         Validate(options);
 
+        if (options.RetryFailedExports)
+        {
+            EnableInMemoryRetry(builder.Configuration);
+        }
+
         var otel = builder.Services.AddOpenTelemetry();
 
         if (options.ServiceName is not null || options.ServiceVersion is not null)
@@ -130,6 +135,19 @@ public static class FlareOpenTelemetryExtensions
         });
 
         return builder;
+    }
+
+    internal const string RetryKey = "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY";
+
+    // The exporter reads its retry switch from the app's IConfiguration, so an in-memory source is
+    // enough and the process environment is left alone (ADR-0288). Only a missing key is filled in:
+    // the SDK treats an empty value as off, and that is the app's way of opting out.
+    internal static void EnableInMemoryRetry(IConfigurationManager configuration)
+    {
+        if (configuration[RetryKey] is null)
+        {
+            configuration.AddInMemoryCollection([new(RetryKey, "in_memory")]);
+        }
     }
 
     internal static void Validate(FlareOptions options)

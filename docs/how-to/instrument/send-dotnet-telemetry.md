@@ -62,6 +62,7 @@ builder.AddFlareTelemetry(o =>
 | `ApiKey` | none | Sent as `Authorization: Bearer`. See [ingest API keys](#use-an-ingest-key). |
 | `ServiceName`, `ServiceVersion` | the app's existing resource | The `service.name` and `service.version` attributes. |
 | `TraceSampleRatio` | `1` | Fraction of new traces to keep, from 0 to 1. |
+| `RetryFailedExports` | `true` | Retry failed exports in memory. See [Retry failed exports](#retry-failed-exports). |
 | `InstrumentAspNetCore`, `InstrumentHttpClient`, `InstrumentRuntime` | `true` | Turn a built-in instrumentation off. |
 | `ActivitySources`, `Meters` | empty | Names of your own `ActivitySource` and `Meter` instances to export. |
 
@@ -108,6 +109,31 @@ builder.AddFlareTelemetry("http://flare:4317", apiKey);
 ```
 
 Keep the key out of source control: read it from configuration or a secret store.
+
+## Retry failed exports
+
+By default the helper turns on the OpenTelemetry exporter's in-memory retry, so a
+batch that fails while Flare.Ingest restarts, or on a `503` or gRPC `UNAVAILABLE`,
+is sent again instead of dropped
+([ADR-0288](../../../docs-internal/adr/0288-flare-opentelemetry-in-memory-export-retry.md)).
+It does this by setting `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory` in the app's
+configuration when the app hasn't set it. Two things follow from that:
+
+- **It applies to every OTLP exporter in the app**, including one that sends to
+  another backend. The SDK reads the setting once for the whole app.
+- **Your own value wins.** Set `OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY` to `disk` (with
+  `OTEL_DOTNET_EXPERIMENTAL_OTLP_DISK_RETRY_DIRECTORY_PATH`) to keep failed batches on
+  disk, or to an empty value to turn retry off. `o.RetryFailedExports = false` (or
+  `Flare__RetryFailedExports=false`) also leaves it off.
+
+A retry never waits past the export timeout, 10 seconds by default. That matters
+for [ingest key limits](../admin/configure-authentication.md#ingest-api-keys): when a
+key is over its per-minute cap, Flare asks the app to wait until the next minute, and
+for a daily cap until UTC midnight. A wait longer than the time left drops the batch
+straight away, so in-memory retry only saves a throttled batch in the last few
+seconds of a minute. If throttled batches must survive, use disk retry, or raise the
+exporters' timeout with `OTEL_EXPORTER_OTLP_TIMEOUT` (milliseconds), knowing that the
+export thread waits that long too.
 
 ## Use it next to other exporters
 
