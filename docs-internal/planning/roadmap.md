@@ -171,11 +171,6 @@ folders are where "what happened and why" actually lives.
   and `svelte-kit sync` (which call the TypeScript 7 API, including `@sveltejs/ts-content-mapper`) can run on it, or
   whether it would only replace a standalone check step; how it is packaged (platform binaries vs WebAssembly) and
   whether the dashboard Docker build on `node:22-alpine` (musl) can install it reliably; and release maturity.
-- **Re-verify the docs' OpenTelemetry .NET pins on 1.22.0.** The repo is on 1.22.0, but
-  `docs/reference/otlp-logger-versions.md` and the `--version 1.20.1` install lines in `run-standalone`,
-  `getting-started`, `first-trace` and `first-dashboard` (all four languages) still pin 1.20.1, verified live on
-  2026-10-22. Send logs, traces and metrics over gRPC and HTTP/protobuf from a 1.22.0 app, then bump every pin and
-  the "re-verified" sentence together.
 - **Let `Flare.OpenTelemetry` back off on ingest-key limits.** Since 1.22.0 the exporter's experimental retry reads the
   `RetryInfo` in our trailers-only gRPC `RESOURCE_EXHAUSTED` and honours `Retry-After` on every retryable HTTP status
   ([opentelemetry-dotnet#8215](https://github.com/open-telemetry/opentelemetry-dotnet/pull/8215)), which is the
