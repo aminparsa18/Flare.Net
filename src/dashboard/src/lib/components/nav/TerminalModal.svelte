@@ -20,6 +20,7 @@
 	import { resolveCommand, parseCommandLine } from '#lib/terminal/registry.ts';
 	import type { TerminalHandle, TerminalLine, TerminalLineKind } from '#lib/terminal/types.ts';
 	import * as m from '#lib/paraglide/messages.js';
+	import { docsUrl } from '#lib/docs-url.ts';
 
 	let open = $state(false);
 	let lines = $state<TerminalLine[]>([]);
@@ -246,7 +247,7 @@
 		</div>
 		<div class="shrink-0 border-t border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-center font-mono text-[0.7rem]">
 			<a
-				href="https://github.com/aminparsa18/Flare.Net/blob/main/docs/cli.md"
+				href={docsUrl('how-to/deploy/run-with-cli')}
 				target="_blank"
 				rel="noopener noreferrer"
 				class="text-neutral-500 hover:text-neutral-300"

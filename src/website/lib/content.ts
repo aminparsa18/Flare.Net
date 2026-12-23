@@ -4,6 +4,8 @@
 
 export const REPO_URL = "https://github.com/aminparsa18/Flare.Net";
 export const REPO_SLUG = "aminparsa18/Flare.Net";
+// The docs site (docfx, built from docs/ by scripts/build-docs-site.py).
+export const DOCS_URL = "https://aminparsa18.github.io/Flare.Net/";
 export const AUTHOR_NAME = "Amin Parsa";
 export const AUTHOR_URL = "https://aminparsa.vercel.app";
 
@@ -114,18 +116,18 @@ export const QUICKSTART_PATHS: QuickstartPath[] = [
     label: "Standalone",
     command: "docker compose up",
     note: "Working defaults for every port and credential.",
-    docHref: `${REPO_URL}/blob/main/docs/how-to/deploy/run-standalone.md`,
+    docHref: `${DOCS_URL}how-to/deploy/run-standalone.html`,
   },
   {
     label: ".NET Aspire",
     command: "aspire add CommunityToolkit.Aspire.Hosting.Flare",
     note: "Flare joins your AppHost as a resource.",
-    docHref: `${REPO_URL}/blob/main/docs/how-to/deploy/run-with-aspire.md`,
+    docHref: `${DOCS_URL}how-to/deploy/run-with-aspire.html`,
   },
   {
     label: "Global CLI",
     command: "dotnet tool install --global Flare.Cli && flare start",
     note: "One shared instance across every local project.",
-    docHref: `${REPO_URL}/blob/main/docs/cli.md`,
+    docHref: `${DOCS_URL}how-to/deploy/run-with-cli.html`,
   },
 ];

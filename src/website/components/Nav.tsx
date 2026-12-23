@@ -1,11 +1,12 @@
 import Image from "next/image";
 import { GithubStarsButton } from "./GithubStarsButton";
-import { AUTHOR_NAME, AUTHOR_URL } from "@/lib/content";
+import { AUTHOR_NAME, AUTHOR_URL, DOCS_URL } from "@/lib/content";
 
 const TABS = [
   { label: "Features", href: "#features" },
   { label: "Compare", href: "#compare" },
   { label: "Quickstart", href: "#quickstart" },
+  { label: "Docs", href: DOCS_URL },
 ];
 
 export function Nav() {

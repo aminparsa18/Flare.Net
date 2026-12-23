@@ -182,6 +182,5 @@ folders are where "what happened and why" actually lives.
   - **Versioned docs** (`/v0.7/` beside latest), once people run older releases and need matching docs.
   - **Custom domain** (e.g. `docs.<domain>`), if the marketing site gets one. Add a `robots.txt` pointing at each language's
     `sitemap.xml` then: crawlers only read it at the host root, and `aminparsa18.github.io/` isn't served by this repo.
-  - **Link to the site from the product**: the dashboard's help menu, `flare --help` and the marketing site, instead of GitHub.
   - **Search engine setup**: submit each language's `sitemap.xml` (`/sitemap.xml`, `/ru/sitemap.xml`, ...) to Google Search Console;
     needs the owner's Google account.

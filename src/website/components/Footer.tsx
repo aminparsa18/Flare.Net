@@ -1,8 +1,9 @@
-import { AUTHOR_NAME, AUTHOR_URL, REPO_URL } from "@/lib/content";
+import { AUTHOR_NAME, AUTHOR_URL, DOCS_URL, REPO_URL } from "@/lib/content";
 import { LevelBadge } from "./LevelBadge";
 import { GithubStarsButton } from "./GithubStarsButton";
 
 const STATUS_LINES: { label: string; href: string; text: string }[] = [
+  { label: "docs", href: DOCS_URL, text: "aminparsa18.github.io/Flare.Net" },
   { label: "source", href: REPO_URL, text: "github.com/aminparsa18/Flare.Net" },
   { label: "license", href: `${REPO_URL}/blob/main/LICENSE`, text: "MIT" },
   { label: "built-by", href: AUTHOR_URL, text: `${AUTHOR_NAME} → aminparsa.vercel.app` },

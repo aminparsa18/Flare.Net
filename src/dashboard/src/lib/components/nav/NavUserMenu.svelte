@@ -35,6 +35,8 @@
 	import { tourForPath } from '#lib/tour/tours/index.ts';
 	import { tourController } from '#lib/tour/tour.svelte.ts';
 	import CompassIcon from '@lucide/svelte/icons/compass';
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import { docsUrl } from '#lib/docs-url.ts';
 	import type { Component } from 'svelte';
 	import EarthIcon from '@lucide/svelte/icons/earth';
 	import ServerIcon from '@lucide/svelte/icons/server';
@@ -135,6 +137,14 @@
 				<a href={withBase('/data-sources')} {...props}>
 					<PlugIcon />
 					{m.dataSourcesPage_heading()}
+				</a>
+			{/snippet}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item>
+			{#snippet child({ props })}
+				<a href={docsUrl()} target="_blank" rel="noopener noreferrer" {...props}>
+					<BookOpenIcon />
+					{m.nav_documentation()}
 				</a>
 			{/snippet}
 		</DropdownMenu.Item>

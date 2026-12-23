@@ -18,6 +18,7 @@
 	import { formatDateTime } from '#lib/time/format.ts';
 	import { withBase } from '#lib/paths.ts';
 	import * as m from '#lib/paraglide/messages.js';
+	import { docsUrl } from '#lib/docs-url.ts';
 
 	const frontend = new FrontendState();
 
@@ -102,7 +103,7 @@
 				<Empty.Description>{m.frontendPage_emptyDescription()}</Empty.Description>
 			</Empty.Header>
 			<Empty.Content>
-				<a class="text-sm underline" href="https://github.com/aminparsa18/Flare.Net/blob/main/docs/how-to/instrument/send-browser-telemetry.md">
+				<a class="text-sm underline" href={docsUrl('how-to/instrument/send-browser-telemetry')}>
 					{m.frontendPage_emptyLink()}
 				</a>
 			</Empty.Content>
