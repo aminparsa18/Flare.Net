@@ -9,6 +9,7 @@ using Flare.Ingest.Pipeline;
 using Flare.Ingest.Pipeline.LogMetrics;
 using Flare.Ingest.Pipeline.MetricRules;
 using Flare.Ingest.Pipeline.Rules;
+using Flare.ServiceDefaults.GeoIp;
 using Flare.Ingest.Prometheus;
 using Flare.Ingest.Sampling;
 using Flare.Ingest.Sinks;
@@ -101,6 +102,10 @@ builder.Services.AddDataProtection()
         () => StackExchange.Redis.ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("redis")!).GetDatabase(),
         "Flare-DataProtection-Keys");
 builder.Services.AddSingleton<ExportSecretUnprotector>();
+
+// Lookup files for the pipeline rules' GeoIp action (ADR-0293). Registered before the flush worker so the files are
+// loaded before the first batch is enriched.
+builder.AddGeoIpLookup();
 
 builder.Services.AddSingleton<ILogEventSink, RedisStreamLogEventSink>();
 builder.Services.AddSingleton<IClickHouseLogEventWriter, ClickHouseLogEventWriter>();

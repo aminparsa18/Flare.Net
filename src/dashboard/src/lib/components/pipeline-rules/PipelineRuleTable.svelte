@@ -39,7 +39,9 @@
 					? m.pipelineRuleTable_actionExtract()
 					: a.kind === 'ParseJson'
 						? m.pipelineRuleTable_actionParseJson()
-						: m.pipelineRuleTable_actionRedact()
+						: a.kind === 'GeoIp'
+							? m.pipelineRuleTable_actionGeoIp()
+							: m.pipelineRuleTable_actionRedact()
 			)
 			.join(', ');
 	}

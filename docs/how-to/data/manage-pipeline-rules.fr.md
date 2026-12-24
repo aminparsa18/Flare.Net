@@ -98,6 +98,58 @@ objet JSON est laissé tel quel, et le corps lui-même n'est jamais
 modifié. Pour la conception, voir
 [ADR-0070](../../../docs-internal/adr/0070-pipeline-rules-parse-json.md).
 
+## Ajouter le pays et le réseau à partir d'une adresse IP
+
+Une adresse IP n'indique ni où elle se trouve ni qui l'exploite ; cette
+correspondance vient d'un fichier de recherche. Flare n'en inclut pas :
+téléchargez d'abord un fichier `.mmdb`, par exemple GeoLite2 (MaxMind), DB-IP
+Lite ou IPinfo Lite, et vérifiez ses conditions de licence.
+
+1. Indiquez les fichiers à la fois à `Flare.Ingest` (qui enrichit les logs) et
+   à `Flare.Api` (qui exécute l'aperçu), puis redémarrez-les. Avec Docker
+   Compose :
+
+   ```yaml
+   # docker-compose.override.yml
+   services:
+     ingest:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: &geoip
+         GeoIp__LocationDatabase: /geoip/GeoLite2-City.mmdb
+         GeoIp__AsnDatabase: /geoip/GeoLite2-ASN.mmdb
+     api:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: *geoip
+   ```
+
+   Renseignez l'un des fichiers ou les deux. Si un seul fichier contient les
+   deux types de données, comme IPinfo Lite, `GeoIp__LocationDatabase` suffit.
+   Sur Kubernetes, utilisez `extraVolumes`, `extraVolumeMounts` et `extraEnv`
+   sous `ingest` et `api` (voir
+   [Déployer avec Helm](../deploy/deploy-with-helm.fr.md)).
+2. Ouvrez **Pipeline Rules** → **New rule**. Sous **Actions**, choisissez
+   **Look up IP (GeoIP)** et saisissez l'attribut qui contient l'adresse, comme
+   `client.address`.
+3. Facultativement, définissez un **key prefix** : `client.` donne
+   `client.geo.country.iso_code`.
+4. Cliquez sur **Create rule**.
+
+La règle ajoute les attributs pour lesquels vos fichiers ont des données :
+`geo.continent.code`, `geo.country.iso_code`, `geo.region.iso_code`,
+`geo.locality.name`, `as.number`, `as.organization.name`.
+Les adresses privées comme `10.0.0.1` n'en reçoivent aucun. Si l'attribut
+contient une liste `X-Forwarded-For`, la première entrée est utilisée ; un
+client peut la falsifier, ne vous y fiez donc pas pour des décisions de
+sécurité.
+
+Pour stocker le pays mais pas l'adresse, ajoutez une action **Redact** après la
+recherche, sur le même attribut, avec le motif `.+`.
+
+Vous pouvez remplacer les fichiers à tout moment. Flare les vérifie chaque
+minute (`GeoIp__ReloadInterval`), sans redémarrage. Les logs déjà stockés ne
+sont pas modifiés. Pour la conception, voir
+[ADR-0293](../../../docs-internal/adr/0293-pipeline-rules-geoip.md).
+
 ## Aperçu d'une règle avant enregistrement
 
 ![Aperçu : 20 journaux échantillonnés sur 20 seraient modifiés, avec le texte avant et après](../../screenshots/manage-pipeline-rules-3-en.webp)

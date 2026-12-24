@@ -85,6 +85,55 @@ A body that isn't a JSON object is left alone, and the body itself is
 never changed. For the design behind this, see
 [ADR-0070](../../../docs-internal/adr/0070-pipeline-rules-parse-json.md).
 
+## Add country and network from an IP address
+
+An IP address doesn't say where it is or who runs it; that mapping comes from
+a lookup file. Flare doesn't include one, so download a `.mmdb` file first,
+for example GeoLite2 (MaxMind), DB-IP Lite or IPinfo Lite, and check its
+license terms.
+
+1. Point both `Flare.Ingest` (which enriches logs) and `Flare.Api` (which runs
+   the preview) at the files, then restart them. With Docker Compose:
+
+   ```yaml
+   # docker-compose.override.yml
+   services:
+     ingest:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: &geoip
+         GeoIp__LocationDatabase: /geoip/GeoLite2-City.mmdb
+         GeoIp__AsnDatabase: /geoip/GeoLite2-ASN.mmdb
+     api:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: *geoip
+   ```
+
+   Set either file or both. If one file has both kinds of data, as IPinfo Lite
+   does, `GeoIp__LocationDatabase` is enough. On Kubernetes, use
+   `extraVolumes`, `extraVolumeMounts` and `extraEnv` under `ingest` and `api`
+   (see [Deploy with Helm](../deploy/deploy-with-helm.md)).
+2. Open **Pipeline Rules** → **New rule**. Under **Actions**, pick
+   **Look up IP (GeoIP)** and enter the attribute that holds the address, such
+   as `client.address`.
+3. Optionally set a **key prefix**: `client.` gives
+   `client.geo.country.iso_code`.
+4. Click **Create rule**.
+
+The rule adds the attributes your files have data for:
+`geo.continent.code`, `geo.country.iso_code`, `geo.region.iso_code`,
+`geo.locality.name`, `as.number`, `as.organization.name`.
+Private addresses such as `10.0.0.1` get none. If the attribute holds an
+`X-Forwarded-For` list, the first entry is used; a client can fake that entry,
+so don't rely on it for security decisions.
+
+To store the country but not the address, add a **Redact** action after the
+lookup, on the same attribute, with the pattern `.+`.
+
+You can replace the files at any time. Flare checks them every minute
+(`GeoIp__ReloadInterval`) and needs no restart. Logs stored earlier are not
+changed. For the design behind this, see
+[ADR-0293](../../../docs-internal/adr/0293-pipeline-rules-geoip.md).
+
 ## Preview a rule before saving
 
 ![Preview: 20 of 20 sampled logs would change, with each log's before and after text](../../screenshots/manage-pipeline-rules-3-en.webp)

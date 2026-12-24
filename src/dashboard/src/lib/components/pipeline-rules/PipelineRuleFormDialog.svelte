@@ -12,7 +12,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import PopoverMultiSelect from '#lib/components/logs/PopoverMultiSelect.svelte';
 	import { pipelineRulesContext } from '#lib/pipeline-rules/context.ts';
-	import { previewDraftPipelineRule, type PipelineRuleRequest, type PipelineRuleAction, type RuleActionKind, type PipelineRulePreviewResult, type PipelineRulePreviewMatch } from '#lib/pipeline-rules-api.ts';
+	import { getGeoIpStatus, previewDraftPipelineRule, type GeoIpStatus, type PipelineRuleRequest, type PipelineRuleAction, type RuleActionKind, type PipelineRulePreviewResult, type PipelineRulePreviewMatch } from '#lib/pipeline-rules-api.ts';
 	import { aggregateLogs } from '#lib/api.ts';
 	import { SEVERITY_BUCKETS, severityBucketLabel, severityNumbersForBucket } from '#lib/logs/severity.ts';
 	import * as m from '#lib/paraglide/messages.js';
@@ -20,7 +20,7 @@
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
-	/** A form-editable draft of one `PipelineRuleAction` - flat fields regardless of `kind`, converted to the kind-specific wire shape in `buildRequest()`. `pattern` is only meaningful for the regex kinds, `replacement` only for `RedactRegex`, `keyPrefix`/`maxDepth`/`maxKeys` only for `ParseJson` (null = server default). */
+	/** A form-editable draft of one `PipelineRuleAction` - flat fields regardless of `kind`, converted to the kind-specific wire shape in `buildRequest()`. `pattern` is only meaningful for the regex kinds, `replacement` only for `RedactRegex`, `keyPrefix` only for `ParseJson`/`GeoIp`, `maxDepth`/`maxKeys` only for `ParseJson` (null = server default). */
 	interface ActionDraft {
 		kind: RuleActionKind;
 		sourceAttributeKey: string;
@@ -56,6 +56,14 @@
 				maxKeys: action.parseJson?.maxKeys ?? null
 			};
 		}
+		if (action.kind === 'GeoIp') {
+			return {
+				...draft,
+				kind: 'GeoIp',
+				sourceAttributeKey: action.geoIp?.sourceAttributeKey ?? '',
+				keyPrefix: action.geoIp?.keyPrefix ?? ''
+			};
+		}
 		return {
 			...draft,
 			kind: 'ExtractRegex',
@@ -64,14 +72,16 @@
 		};
 	}
 
-	/** `ParseJson` needs no pattern; the regex kinds do. Limits aren't checked here - the server's `Validate` rejects out-of-range ones with a specific message. */
+	/** The regex kinds need a pattern, `GeoIp` an attribute to read, `ParseJson` nothing. Limits aren't checked here - the server's `Validate` rejects out-of-range ones with a specific message. */
 	function isActionComplete(action: ActionDraft): boolean {
+		if (action.kind === 'GeoIp') return action.sourceAttributeKey.trim().length > 0;
 		return action.kind === 'ParseJson' || action.pattern.trim().length > 0;
 	}
 
 	function kindLabel(kind: RuleActionKind): string {
 		if (kind === 'RedactRegex') return m.pipelineRuleForm_kindRedact();
 		if (kind === 'ParseJson') return m.pipelineRuleForm_kindParseJson();
+		if (kind === 'GeoIp') return m.pipelineRuleForm_kindGeoIp();
 		return m.pipelineRuleForm_kindExtract();
 	}
 
@@ -130,7 +140,19 @@
 	let knownServices = $state<string[]>([]);
 	onMount(() => {
 		void loadKnownServices();
+		void loadGeoIpStatus();
 	});
+
+	// Null until known (or if the request fails), so the missing-database notice only shows when it's certain.
+	let geoIpStatus = $state.raw<GeoIpStatus | null>(null);
+	async function loadGeoIpStatus(): Promise<void> {
+		try {
+			geoIpStatus = await getGeoIpStatus();
+		} catch {
+			// Non-critical - the form just shows no notice.
+		}
+	}
+
 	async function loadKnownServices(): Promise<void> {
 		try {
 			const to = new Date();
@@ -199,6 +221,9 @@
 							maxKeys: optionalLimit(a.maxKeys)
 						}
 					};
+				}
+				if (a.kind === 'GeoIp') {
+					return { kind: 'GeoIp', geoIp: { sourceAttributeKey: a.sourceAttributeKey.trim(), keyPrefix: a.keyPrefix.trim() || undefined } };
 				}
 				return { kind: 'ExtractRegex', extractRegex: { sourceAttributeKey, pattern: a.pattern.trim() } };
 			})
@@ -301,9 +326,14 @@
 									<Select.Item value="ExtractRegex" label={m.pipelineRuleForm_kindExtract()} />
 									<Select.Item value="RedactRegex" label={m.pipelineRuleForm_kindRedact()} />
 									<Select.Item value="ParseJson" label={m.pipelineRuleForm_kindParseJson()} />
+									<Select.Item value="GeoIp" label={m.pipelineRuleForm_kindGeoIp()} />
 								</Select.Content>
 							</Select.Root>
-							<Input bind:value={action.sourceAttributeKey} placeholder={m.pipelineRuleForm_sourcePlaceholder()} class="flex-1" />
+							<Input
+								bind:value={action.sourceAttributeKey}
+								placeholder={action.kind === 'GeoIp' ? m.pipelineRuleForm_geoIpSourcePlaceholder() : m.pipelineRuleForm_sourcePlaceholder()}
+								class="flex-1"
+							/>
 							<Button
 								variant="ghost"
 								size="icon-sm"
@@ -338,6 +368,15 @@
 								/>
 							</div>
 							<span class="text-muted-foreground text-xs">{m.pipelineRuleForm_parseJsonHint()}</span>
+						{:else if action.kind === 'GeoIp'}
+							<Input bind:value={action.keyPrefix} placeholder={m.pipelineRuleForm_geoIpKeyPrefixPlaceholder()} class="font-mono text-xs" />
+							<span class="text-muted-foreground text-xs">{m.pipelineRuleForm_geoIpHint()}</span>
+							{#if geoIpStatus?.databases.length === 0}
+								<div class="text-warning bg-warning/10 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs">
+									<TriangleAlertIcon class="size-3.5 shrink-0" />
+									{m.pipelineRuleForm_geoIpNoDatabase()}
+								</div>
+							{/if}
 						{:else}
 							<Input
 								bind:value={action.pattern}

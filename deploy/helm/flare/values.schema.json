@@ -114,6 +114,12 @@
         "extraEnv": {
           "type": "array"
         },
+        "extraVolumes": {
+          "type": "array"
+        },
+        "extraVolumeMounts": {
+          "type": "array"
+        },
         "nodeSelector": {
           "type": "object"
         },
@@ -134,6 +140,12 @@
           "type": "object"
         },
         "extraEnv": {
+          "type": "array"
+        },
+        "extraVolumes": {
+          "type": "array"
+        },
+        "extraVolumeMounts": {
           "type": "array"
         },
         "nodeSelector": {

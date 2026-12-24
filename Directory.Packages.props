@@ -51,6 +51,8 @@
     <!-- Flare.ServiceDefaults: standard Aspire template observability stack -->
     <PackageVersion Include="MailKit" Version="5.2.0" />
     <PackageVersion Include="Cronos" Version="0.13.0" />
+    <!-- .mmdb reader for the pipeline rules' GeoIp action (ADR-0293). Apache-2.0; the reader only, no IP data. -->
+    <PackageVersion Include="MaxMind.Db" Version="5.3.0" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.0" />

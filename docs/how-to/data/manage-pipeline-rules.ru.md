@@ -94,6 +94,56 @@ Node и Python), одно правило превращает каждое по�
 а само тело никогда не изменяется. Обоснование дизайна см. в
 [ADR-0070](../../../docs-internal/adr/0070-pipeline-rules-parse-json.md).
 
+## Добавление страны и сети по IP-адресу
+
+IP-адрес не говорит, где он находится и кому принадлежит: это соответствие
+берётся из файла-справочника. Flare его не включает, поэтому сначала скачайте
+файл `.mmdb`, например GeoLite2 (MaxMind), DB-IP Lite или IPinfo Lite, и
+проверьте условия его лицензии.
+
+1. Укажите файлы и для `Flare.Ingest` (обогащает логи), и для `Flare.Api`
+   (выполняет предпросмотр), затем перезапустите их. С Docker Compose:
+
+   ```yaml
+   # docker-compose.override.yml
+   services:
+     ingest:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: &geoip
+         GeoIp__LocationDatabase: /geoip/GeoLite2-City.mmdb
+         GeoIp__AsnDatabase: /geoip/GeoLite2-ASN.mmdb
+     api:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: *geoip
+   ```
+
+   Можно задать один файл или оба. Если в одном файле есть оба вида данных, как
+   в IPinfo Lite, достаточно `GeoIp__LocationDatabase`. В Kubernetes
+   используйте `extraVolumes`, `extraVolumeMounts` и `extraEnv` в разделах
+   `ingest` и `api` (см.
+   [Развёртывание с Helm](../deploy/deploy-with-helm.ru.md)).
+2. Откройте **Pipeline Rules** → **New rule**. В разделе **Actions** выберите
+   **Look up IP (GeoIP)** и укажите атрибут с адресом, например
+   `client.address`.
+3. При желании задайте **key prefix**: `client.` даёт
+   `client.geo.country.iso_code`.
+4. Нажмите **Create rule**.
+
+Правило добавляет атрибуты, для которых в ваших файлах есть данные:
+`geo.continent.code`, `geo.country.iso_code`, `geo.region.iso_code`,
+`geo.locality.name`, `as.number`, `as.organization.name`.
+Частные адреса, такие как `10.0.0.1`, атрибутов не получают. Если в атрибуте
+список `X-Forwarded-For`, берётся первый элемент; клиент может его подделать,
+поэтому не полагайтесь на него в вопросах безопасности.
+
+Чтобы хранить страну, но не адрес, добавьте после поиска действие **Redact** для
+того же атрибута с шаблоном `.+`.
+
+Файлы можно заменить в любой момент. Flare проверяет их каждую минуту
+(`GeoIp__ReloadInterval`), перезапуск не нужен. Ранее сохранённые логи не
+изменяются. Обоснование дизайна см. в
+[ADR-0293](../../../docs-internal/adr/0293-pipeline-rules-geoip.md).
+
 ## Предпросмотр правила перед сохранением
 
 ![Предпросмотр: изменятся 20 из 20 выбранных логов, для каждого показан текст до и после](../../screenshots/manage-pipeline-rules-3-ru.webp)

@@ -72,6 +72,50 @@ ClickHouse 之前。保存规则前先预览它（见下文[保存前预览规�
 处理，正文本身也永远不会被修改。设计背景参见
 [ADR-0070](../../../docs-internal/adr/0070-pipeline-rules-parse-json.md)。
 
+## 根据 IP 地址添加国家和网络信息
+
+IP 地址本身不包含所在位置或所属网络，这种对应关系来自查询文件。Flare 不附带
+此类文件，请先下载一个 `.mmdb` 文件，例如 GeoLite2（MaxMind）、DB-IP Lite 或
+IPinfo Lite，并查看其许可条款。
+
+1. 为 `Flare.Ingest`（负责丰富日志）和 `Flare.Api`（负责预览）都配置文件路径，
+   然后重启它们。使用 Docker Compose 时：
+
+   ```yaml
+   # docker-compose.override.yml
+   services:
+     ingest:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: &geoip
+         GeoIp__LocationDatabase: /geoip/GeoLite2-City.mmdb
+         GeoIp__AsnDatabase: /geoip/GeoLite2-ASN.mmdb
+     api:
+       volumes: ["./geoip:/geoip:ro"]
+       environment: *geoip
+   ```
+
+   可以只设置其中一个文件，也可以两个都设置。如果一个文件同时包含两类数据（如
+   IPinfo Lite），只需设置 `GeoIp__LocationDatabase`。在 Kubernetes 上，请使用
+   `ingest` 和 `api` 下的 `extraVolumes`、`extraVolumeMounts` 和 `extraEnv`
+   （参见[使用 Helm 部署](../deploy/deploy-with-helm.zh-CN.md)）。
+2. 打开 **Pipeline Rules** → **New rule**。在 **Actions** 下选择
+   **Look up IP (GeoIP)**，并输入保存地址的属性，例如 `client.address`。
+3. 可选设置 **key prefix**：`client.` 会得到 `client.geo.country.iso_code`。
+4. 点击 **Create rule**。
+
+规则会添加文件中有数据的属性：
+`geo.continent.code`、`geo.country.iso_code`、`geo.region.iso_code`、
+`geo.locality.name`、`as.number`、`as.organization.name`。
+`10.0.0.1` 之类的私有地址不会添加任何属性。如果属性是 `X-Forwarded-For` 列表，
+则使用第一项；客户端可以伪造该项，因此不要将其用于安全决策。
+
+如果只想存储国家而不存储地址，请在查询之后为同一属性添加一个 **Redact** 操作，
+模式为 `.+`。
+
+文件可以随时替换。Flare 每分钟检查一次（`GeoIp__ReloadInterval`），无需重启。
+此前已存储的日志不会改变。设计背景参见
+[ADR-0293](../../../docs-internal/adr/0293-pipeline-rules-geoip.md)。
+
 ## 保存前预览规则
 
 ![预览：抽样的 20 条日志中有 20 条会发生变化，并显示每条日志变化前后的文本](../../screenshots/manage-pipeline-rules-3-ch.webp)

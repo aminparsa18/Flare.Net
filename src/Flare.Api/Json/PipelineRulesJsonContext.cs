@@ -16,6 +16,7 @@ namespace Flare.Api.Json;
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(PipelineRuleRequest))]
 [JsonSerializable(typeof(PiiPreviewRequest))]
+[JsonSerializable(typeof(GeoIpStatus))]
 [JsonSerializable(typeof(PiiScanResult))]
 [JsonSerializable(typeof(PiiSpanPreviewResult))]
 [JsonSerializable(typeof(PipelineRule))]

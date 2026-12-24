@@ -77,5 +77,5 @@ spec:
           {{- with .Values.api.resources }}
           resources: {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- include "flare.identityMount" . | nindent 10 }}
-      {{- include "flare.identityVolume" . | nindent 6 }}
+          {{- include "flare.volumeMounts" (dict "root" . "component" "api") | nindent 10 }}
+      {{- include "flare.volumes" (dict "root" . "component" "api") | nindent 6 }}

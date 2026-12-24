@@ -1,5 +1,6 @@
 using Flare.Ingest.Model;
 using Flare.Ingest.Pipeline.Rules;
+using Flare.ServiceDefaults.GeoIp;
 using Xunit;
 
 namespace Flare.Ingest.Tests.Pipeline.Rules;
@@ -196,6 +197,41 @@ public class PipelineRuleExecutorTests
         var result = PipelineRuleExecutor.Apply(logEvent, [RuleWith(ParseJson(new ParseJsonAction()))]);
 
         Assert.Same(logEvent, result);
+    }
+
+    [Fact]
+    public void Apply_GeoIp_AddsPrefixedAttributes_AndKeepsTheAddress()
+    {
+        var logEvent = MinimalLogEvent() with { LogAttributes = new Dictionary<string, string> { ["client.address"] = "81.2.69.142" } };
+
+        var result = PipelineRuleExecutor.Apply(logEvent, [RuleWith(GeoIp("client.address", "client."))], new FakeGeoIpLookup());
+
+        Assert.Equal("GB", result.LogAttributes["client.geo.country.iso_code"]);
+        Assert.Equal("81.2.69.142", result.LogAttributes["client.address"]);
+    }
+
+    [Fact]
+    public void Apply_GeoIp_MissingAttributeUnknownAddressOrNoLookup_LeavesEventUnchanged()
+    {
+        var logEvent = MinimalLogEvent() with { LogAttributes = new Dictionary<string, string> { ["client.address"] = "10.0.0.1" } };
+
+        Assert.Same(logEvent, PipelineRuleExecutor.Apply(logEvent, [RuleWith(GeoIp("client.address"))], new FakeGeoIpLookup()));
+        Assert.Same(logEvent, PipelineRuleExecutor.Apply(logEvent, [RuleWith(GeoIp("other"))], new FakeGeoIpLookup()));
+        Assert.Same(logEvent, PipelineRuleExecutor.Apply(logEvent, [RuleWith(GeoIp("client.address"))]));
+    }
+
+    private static PipelineRuleAction GeoIp(string source, string? prefix = null) => new()
+    {
+        Kind = RuleActionKind.GeoIp,
+        GeoIp = new GeoIpAction { SourceAttributeKey = source, KeyPrefix = prefix },
+    };
+
+    private sealed class FakeGeoIpLookup : IGeoIpLookup
+    {
+        public IReadOnlyList<GeoIpDatabaseInfo> Databases => [];
+
+        public IReadOnlyDictionary<string, string>? Lookup(string? value) =>
+            value == "81.2.69.142" ? new Dictionary<string, string> { ["geo.country.iso_code"] = "GB" } : null;
     }
 
     private static PipelineRuleAction ParseJson(ParseJsonAction parse) => new() { Kind = RuleActionKind.ParseJson, ParseJson = parse };

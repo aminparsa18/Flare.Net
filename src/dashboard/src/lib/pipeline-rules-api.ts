@@ -20,6 +20,7 @@ import { logFilterFromPlain, logFilterToPlain } from '#lib/log-filter-plain.ts';
 import { ExtractRegexAction as GeneratedExtractRegexAction } from '#lib/generated/memorypack/ExtractRegexAction.ts';
 import { RedactRegexAction as GeneratedRedactRegexAction } from '#lib/generated/memorypack/RedactRegexAction.ts';
 import { ParseJsonAction as GeneratedParseJsonAction } from '#lib/generated/memorypack/ParseJsonAction.ts';
+import { GeoIpAction as GeneratedGeoIpAction } from '#lib/generated/memorypack/GeoIpAction.ts';
 import { PipelineRuleAction as GeneratedPipelineRuleAction } from '#lib/generated/memorypack/PipelineRuleAction.ts';
 import { PipelineRule as GeneratedPipelineRule } from '#lib/generated/memorypack/PipelineRule.ts';
 import { PipelineRuleRequest as GeneratedPipelineRuleRequest } from '#lib/generated/memorypack/PipelineRuleRequest.ts';
@@ -58,12 +59,21 @@ export interface ParseJsonAction {
 	maxKeys?: number;
 }
 
+/** `RuleActionKind.GeoIp`'s config - see `GeoIpAction.cs`'s doc comment for the attributes it adds. */
+export interface GeoIpAction {
+	/** Attribute key in the Log bag holding the IP address, e.g. `client.address`. */
+	sourceAttributeKey: string;
+	/** Prepended verbatim to every added key, e.g. `client.`. */
+	keyPrefix?: string;
+}
+
 /** One step of a `PipelineRule`'s ordered action list - meaningful sub-object depends on `kind`, same discriminator shape `AlertRule.conditionKind` uses. */
 export interface PipelineRuleAction {
 	kind: RuleActionKind;
 	extractRegex?: ExtractRegexAction;
 	redactRegex?: RedactRegexAction;
 	parseJson?: ParseJsonAction;
+	geoIp?: GeoIpAction;
 }
 
 /** A saved field-extraction/redaction rule, applied by Flare.Ingest at flush time. `condition` reuses the same `LogFilter` shape the Logs Explorer/Alert rules already use - an empty condition deliberately matches every log (see the create/edit form's "matches all logs" notice). */
@@ -166,12 +176,24 @@ function toGeneratedParseJsonAction(action: ParseJsonAction): GeneratedParseJson
 	return dto;
 }
 
+function toGeoIpAction(dto: GeneratedGeoIpAction): GeoIpAction {
+	return { sourceAttributeKey: dto.sourceAttributeKey ?? '', keyPrefix: dto.keyPrefix ?? undefined };
+}
+
+function toGeneratedGeoIpAction(action: GeoIpAction): GeneratedGeoIpAction {
+	const dto = new GeneratedGeoIpAction();
+	dto.sourceAttributeKey = action.sourceAttributeKey;
+	dto.keyPrefix = action.keyPrefix ?? null;
+	return dto;
+}
+
 function toPipelineRuleAction(dto: GeneratedPipelineRuleAction): PipelineRuleAction {
 	return {
 		kind: ruleActionKindToString(dto.kind),
 		extractRegex: dto.extractRegex == null ? undefined : toExtractRegexAction(dto.extractRegex),
 		redactRegex: dto.redactRegex == null ? undefined : toRedactRegexAction(dto.redactRegex),
-		parseJson: dto.parseJson == null ? undefined : toParseJsonAction(dto.parseJson)
+		parseJson: dto.parseJson == null ? undefined : toParseJsonAction(dto.parseJson),
+		geoIp: dto.geoIp == null ? undefined : toGeoIpAction(dto.geoIp)
 	};
 }
 
@@ -181,6 +203,7 @@ function toGeneratedPipelineRuleAction(action: PipelineRuleAction): GeneratedPip
 	dto.extractRegex = action.extractRegex == null ? null : toGeneratedExtractRegexAction(action.extractRegex);
 	dto.redactRegex = action.redactRegex == null ? null : toGeneratedRedactRegexAction(action.redactRegex);
 	dto.parseJson = action.parseJson == null ? null : toGeneratedParseJsonAction(action.parseJson);
+	dto.geoIp = action.geoIp == null ? null : toGeneratedGeoIpAction(action.geoIp);
 	return dto;
 }
 
@@ -320,6 +343,20 @@ export async function previewDraftPipelineRule(request: PipelineRuleRequest): Pr
 		throw new Error('Empty response body decoding PipelineRulePreviewResult.');
 	}
 	return toPipelineRulePreviewResult(dtoResult);
+}
+
+export interface GeoIpStatus {
+	/** The `.mmdb` files Flare.Api has loaded for previews; empty when none is configured there. */
+	databases: { type: string; builtAt: string }[];
+}
+
+/** Whether rule previews can show GeoIP results. Says nothing about Flare.Ingest's own configuration. JSON, not MemoryPack. */
+export async function getGeoIpStatus(): Promise<GeoIpStatus> {
+	const res = await apiFetch(`${API_BASE_URL}/api/pipeline-rules/geoip`);
+	if (!res.ok) {
+		throw new Error(`GET /api/pipeline-rules/geoip failed: ${res.status} ${res.statusText}`);
+	}
+	return (await res.json()) as GeoIpStatus;
 }
 
 /**

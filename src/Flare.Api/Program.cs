@@ -16,6 +16,7 @@ using Flare.Api.KubernetesResources;
 using Flare.Api.LiveTail;
 using Flare.Api.Loki;
 using Flare.Api.Pipeline;
+using Flare.ServiceDefaults.GeoIp;
 using Flare.Api.Prometheus;
 using Flare.Api.Tempo;
 using Flare.Api.Query;
@@ -377,6 +378,7 @@ builder.Services.AddSingleton<IIdentitySecretBackfill>(sp => sp.GetRequiredServi
 builder.Services.AddHostedService<IdentitySecretBackfillService>();
 builder.Services.AddSingleton<IAlertQueryService, AlertQueryService>();
 builder.Services.AddSingleton<IPipelineRuleQueryService, PipelineRuleQueryService>();
+builder.AddGeoIpLookup(); // Rule preview only; Flare.Ingest does the real enrichment (ADR-0293).
 builder.Services.AddSingleton<IMetricAttributeRuleQueryService, MetricAttributeRuleQueryService>();
 // Managed OTLP forwarding targets + S3 archive settings (ADR-0157), and the status the workers publish to Redis.
 builder.Services.AddSingleton<ITelemetryExportQueryService, TelemetryExportQueryService>();

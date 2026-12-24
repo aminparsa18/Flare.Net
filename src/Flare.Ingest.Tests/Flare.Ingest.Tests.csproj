@@ -15,4 +15,8 @@
     <ProjectReference Include="..\Flare.Ingest\Flare.Ingest.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="GeoIp\TestData\*.mmdb" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
