@@ -787,6 +787,8 @@ authenticatedRoutes.MapSavedViewEndpoints();
 authenticatedRoutes.MapMyProjectEndpoints();
 authenticatedRoutes.MapDashboardEndpoints();
 authenticatedRoutes.MapUserPreferencesEndpoints();
+// Instance defaults for those preferences (ADR-0291): every dashboard reads them; writing is Admin-only below.
+queryRoutes.MapUiDefaultsReadEndpoints();
 queryRoutes.MapIngestionEndpoints();
 queryRoutes.MapPipelineEndpoints();
 queryRoutes.MapIndexingEndpoints();
@@ -872,7 +874,8 @@ adminRoutes.MapAuthSettingsEndpoints();
 adminRoutes.MapApdexThresholdEndpoints();
 // Changing retention deletes data - Admin-only; reading it (above) is open to members.
 adminRoutes.MapRetentionWriteEndpoints();
-// Flipping managed PII redaction changes what every future event stores (ADR-0210).
+// Flipping managed PII redaction changes what every future event stores (ADR-0210); UI defaults apply to every
+// user without saved preferences (ADR-0291).
 adminRoutes.MapRuntimeSettingsWriteEndpoints();
 // Data-subject export reads, and erasure deletes, personal data across every service (ADR-0198).
 adminRoutes.MapErasureEndpoints();

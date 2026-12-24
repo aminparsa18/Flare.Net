@@ -53,6 +53,7 @@ arborescence, dans [`../docs-internal/`](../docs-internal/) — voir le
 
 - [Configurer l'authentification](how-to/admin/configure-authentication.fr.md)
 - [Organiser les équipes avec des projets](how-to/admin/organize-teams-with-projects.fr.md)
+- [Définir les préférences par défaut des nouveaux utilisateurs](how-to/admin/set-default-user-preferences.fr.md)
 - [Utiliser les utilisateurs de service ClickHouse](how-to/admin/use-clickhouse-service-users.fr.md)
 
 *Instrumenter vos applications (.NET, navigateur, .NET MAUI)*

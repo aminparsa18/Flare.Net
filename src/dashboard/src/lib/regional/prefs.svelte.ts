@@ -8,7 +8,8 @@
 import { browser } from '$app/env';
 import { getLocale, setLocale, locales, type Locale } from '#lib/paraglide/runtime.js';
 import { createPrefsSync } from '#lib/prefs-sync.ts';
-import { displayTimeZone } from '#lib/time/display-zone.svelte.ts';
+import { fetchInstanceDefaults, loadBase, saveBase, type UiDefaults } from '#lib/instance-defaults.ts';
+import { displayTimeZone, isValidZone } from '#lib/time/display-zone.svelte.ts';
 import type { TimeRangePreset } from '#lib/logs/time-range.ts';
 
 export const STORAGE_KEY = 'flare.regional';
@@ -80,6 +81,8 @@ class RegionalSettings {
 	numberFormat = $state<NumberFormatChoice>(DEFAULTS.numberFormat);
 	defaultRanges = $state<Record<Explorer, DefaultRange>>({ ...DEFAULTS.defaultRanges });
 
+	/** Instance defaults this browser last applied; see #lib/instance-defaults.ts. */
+	#base: UiDefaults = loadBase('regional');
 	#synced = false;
 
 	constructor() {
@@ -108,14 +111,39 @@ class RegionalSettings {
 		setLocale(locale);
 	}
 
-	/** Pulls the server copy once per page load; it wins when present, otherwise this browser seeds it. */
+	/**
+	 * Nothing here differs from the defaults. Language is left out: it comes from the browser until someone
+	 * picks one, and changeLocale pushes that choice itself.
+	 */
+	get #untouched(): boolean {
+		return (
+			this.timeFormat === DEFAULTS.timeFormat &&
+			this.dateOrder === DEFAULTS.dateOrder &&
+			this.weekStart === DEFAULTS.weekStart &&
+			this.numberFormat === DEFAULTS.numberFormat &&
+			(Object.keys(DEFAULTS.defaultRanges) as Explorer[]).every((e) => this.defaultRanges[e] === DEFAULTS.defaultRanges[e]) &&
+			displayTimeZone.zone === (this.#base.timeZone ?? 'local')
+		);
+	}
+
+	/**
+	 * Pulls the server copy once per page load; it wins when present. Otherwise a customized browser
+	 * seeds it, and an untouched one takes the instance default time zone (ADR-0291) without uploading it.
+	 */
 	async syncFromServer(): Promise<void> {
 		if (!browser || this.#synced) return;
 		this.#synced = true;
-		const doc = await sync.pull();
+		const [doc, instance] = await Promise.all([sync.pull(), fetchInstanceDefaults()]);
 		if (doc === undefined) return;
+		const untouched = this.#untouched; // against the previous base, so before it is replaced
+		if (instance) {
+			// A zone this browser doesn't know is dropped, or the browser would look customized next time.
+			this.#base = { timeZone: instance.timeZone && isValidZone(instance.timeZone) ? instance.timeZone : null };
+			saveBase('regional', this.#base);
+		}
 		if (doc === null) {
-			void sync.pushNow(this.#snapshot());
+			if (untouched) displayTimeZone.set(this.#base.timeZone ?? 'local', { silent: true });
+			else void sync.pushNow(this.#snapshot());
 			return;
 		}
 		this.#assign(parse(doc));

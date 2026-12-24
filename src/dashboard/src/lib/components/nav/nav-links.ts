@@ -70,6 +70,7 @@ export function workspaceLinks(auth: AuthState): NavLink[] {
 		{ href: '/settings/synthetic-monitors', label: m.synthetic_heading() },
 		{ href: '/settings/checkin-monitors', label: m.checkin_heading() },
 		{ href: '/settings/status-pages', label: m.statusPages_heading() },
+		{ href: '/settings/user-defaults', label: m.userDefaults_heading() },
 		{ href: '/settings/audit-log', label: m.auditLogPage_heading() },
 		{ href: '/settings/indexing', label: m.nav_indexing() },
 		{ href: '/settings/usage', label: m.nav_usage() },

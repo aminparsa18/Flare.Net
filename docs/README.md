@@ -51,6 +51,7 @@ the full rule set on what goes where.
 
 - [Configure authentication](how-to/admin/configure-authentication.md)
 - [Organize teams with projects](how-to/admin/organize-teams-with-projects.md)
+- [Set default preferences for new users](how-to/admin/set-default-user-preferences.md)
 - [Use the ClickHouse service users](how-to/admin/use-clickhouse-service-users.md)
 
 *Instrument your apps (.NET, browser, .NET MAUI)*

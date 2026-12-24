@@ -16,6 +16,8 @@ public class AuditActionClassifierTests
     [InlineData("PUT", "/api/settings/oidc", "oidc-settings", "update", null)]
     [InlineData("PUT", "/api/settings/pii-redaction", "pii-redaction-setting", "update", null)]
     [InlineData("DELETE", "/api/settings/pii-redaction", "pii-redaction-setting", "delete", null)]
+    [InlineData("PUT", "/api/settings/ui-defaults", "ui-defaults", "update", null)]
+    [InlineData("DELETE", "/api/settings/ui-defaults", "ui-defaults", "delete", null)]
     [InlineData("DELETE", "/api/services/apdex-thresholds/{serviceName}", "apdex-threshold", "delete", "serviceName")]
     [InlineData("POST", "/api/errors/issues/create", "error-issue", "create-external", null)]
     [InlineData("put", "/API/ALERTS/{id:guid}", "alert", "update", "id")]

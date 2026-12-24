@@ -2,14 +2,20 @@
 // Preferences live in localStorage under `flare.*` keys; five of them (appearance, regional,
 // explorer, keyboard, notifications) are also per-user server documents (ADR-0110) that win over
 // localStorage on the next load, so an import must push those back to the server as well.
+import { baseStorageKey } from '#lib/instance-defaults.ts';
 import { createPrefsSync } from '#lib/prefs-sync.ts';
 
 const PREFIX = 'flare.';
 const FORMAT = 'flare-preferences';
 const SYNCED = ['appearance', 'regional', 'explorer', 'keyboard', 'notifications'] as const;
 
-// Transient UI state, not preferences: dismissed notices and half-typed query text.
-const EXCLUDED = new Set(['flare.updateNotice.dismissedVersion', 'flare.logs.sqlQueryText']);
+// Not preferences: dismissed notices, half-typed query text, and this instance's own defaults (ADR-0291).
+const EXCLUDED = new Set([
+	'flare.updateNotice.dismissedVersion',
+	'flare.logs.sqlQueryText',
+	baseStorageKey('appearance'),
+	baseStorageKey('regional')
+]);
 
 export interface PrefsBackup {
 	format: typeof FORMAT;

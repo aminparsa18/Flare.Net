@@ -53,6 +53,7 @@
 
 - [Настройка аутентификации](how-to/admin/configure-authentication.ru.md)
 - [Как организовать команды с помощью проектов](how-to/admin/organize-teams-with-projects.ru.md)
+- [Как задать настройки по умолчанию для новых пользователей](how-to/admin/set-default-user-preferences.ru.md)
 - [Как использовать служебных пользователей ClickHouse](how-to/admin/use-clickhouse-service-users.ru.md)
 
 *Инструментирование приложений (.NET, браузер, .NET MAUI)*

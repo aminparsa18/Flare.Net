@@ -15,6 +15,7 @@
 	import WorkflowIcon from '@lucide/svelte/icons/workflow';
 	import KeyIcon from '@lucide/svelte/icons/key';
 	import UserIcon from '@lucide/svelte/icons/user';
+	import UserCogIcon from '@lucide/svelte/icons/user-cog';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
@@ -55,6 +56,7 @@
 		'/settings/synthetic-monitors': RadarIcon,
 		'/settings/checkin-monitors': HeartPulseIcon,
 		'/settings/status-pages': GlobeIcon,
+		'/settings/user-defaults': UserCogIcon,
 		'/settings/audit-log': ScrollTextIcon,
 		'/settings/indexing': LayersIcon,
 		'/settings/usage': ChartColumnIcon,
