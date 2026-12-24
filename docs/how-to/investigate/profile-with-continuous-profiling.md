@@ -71,6 +71,50 @@ docker run --rm --privileged --pid=host alpine nsenter -t 1 -m -- sh -c \
 
 Open **Profiles**, pick a service such as `python3.12` and the `samples` type. Frames from interpreters (Python, Java, .NET and others) appear by name; native frames stay as `module+0xaddress`.
 
+### Profile a .NET app with span links
+
+The eBPF profiler can't tell which span a .NET thread was running, so its samples have no trace ids. For .NET apps
+that run under [OpenTelemetry .NET Automatic Instrumentation](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation),
+use the `Flare.AutoInstrumentation.Profiler` plugin instead. It sends the auto-instrumentation's continuous profiler
+samples to Flare, and each one records the span that was active on its thread, so **View profile** on a span works.
+
+It needs .NET 10 or later and auto-instrumentation **1.21.0**. The plugin API is experimental, so use the plugin
+release that matches your auto-instrumentation version.
+
+1. Add the package to the app, so the plugin is deployed with it:
+
+   ```bash
+   dotnet add package Flare.AutoInstrumentation.Profiler
+   ```
+
+2. Load the plugin when you start the app under the auto-instrumentation:
+
+   ```bash
+   export OTEL_DOTNET_AUTO_PLUGINS="Flare.AutoInstrumentation.Profiler.FlareProfilerPlugin, Flare.AutoInstrumentation.Profiler"
+   export OTEL_SERVICE_NAME=checkout
+   export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+   . $HOME/.otel-dotnet-auto/instrument.sh && dotnet run
+   ```
+
+   If you use [ingest API keys](../admin/configure-authentication.md#ingest-api-keys), the key you already set for
+   traces covers profiles too: `OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer%20<ingest key>"`.
+
+Profiles always go over OTLP/HTTP, to `<OTEL_EXPORTER_OTLP_ENDPOINT>/v1development/profiles`. If your traces use gRPC
+on port 4317, set `OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT=http://localhost:4318/v1development/profiles`.
+
+Every managed thread's stack is sampled once a second by default. In Flare this is the `samples` type: one count per
+thread per sample. Blocked and waiting threads are sampled too, so it shows where time goes, not only CPU. To tune it:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FLARE_PROFILER_INTERVAL_MS` | `1000` | How often stacks are sampled. Lower catches shorter spans but pauses the app more often. |
+| `FLARE_PROFILER_THREAD_SAMPLING` | `true` | Turn stack sampling off, for example to send allocations only. |
+| `FLARE_PROFILER_ALLOCATIONS` | `false` | Also sample allocations, as the `allocations` type in bytes. |
+| `FLARE_PROFILER_ALLOCATIONS_PER_MINUTE` | `200` | How many allocations are sampled per minute. |
+
+A span shorter than the interval often gets no sample, so its **View profile** graph can be empty. If the export
+fails, the plugin drops that batch and writes a line to the app's stderr, at most once a minute.
+
 ### Try it with curl
 
 This sends one profile with two stacks. Each sample points at a stack by index, and a stack lists its frames leaf first. Index 0 of every table is the empty entry.
@@ -118,7 +162,7 @@ Flare merges up to 5,000 distinct stacks. When there are more, the page says **T
 1. Open a trace and click a span.
 2. Click **View profile** in the span panel.
 
-The Profiles page opens with only the samples taken during that span. This needs a sender that records the active span on each sample (the profile's link to `trace_id` and `span_id`). Without it the graph is empty; click **Clear** to go back to the service-wide graph.
+The Profiles page opens with only the samples taken during that span. This needs a sender that records the active span on each sample (the profile's link to `trace_id` and `span_id`), such as the [.NET plugin](#profile-a-net-app-with-span-links). The eBPF profiler doesn't record it for .NET yet. Without it the graph is empty; click **Clear** to go back to the service-wide graph.
 
 ## Query the API
 

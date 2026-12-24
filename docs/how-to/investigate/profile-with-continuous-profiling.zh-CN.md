@@ -71,6 +71,49 @@ docker run --rm --privileged --pid=host alpine nsenter -t 1 -m -- sh -c \
 
 打开 **Profiles**，选择例如 `python3.12` 的服务和 `samples` 类型。解释器（Python、Java、.NET 等）的帧会显示名称；原生帧仍为 `module+0xaddress`。
 
+### 剖析 .NET 应用并关联 span
+
+eBPF profiler 无法得知 .NET 线程当时在执行哪个 span，所以它的样本没有链路 ID。对于在
+[OpenTelemetry .NET Automatic Instrumentation](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation) 下运行的 .NET 应用，
+请改用 `Flare.AutoInstrumentation.Profiler` 插件。它把自动插桩的持续性能剖析器采集的样本发送到 Flare，
+每个样本都记录了其线程上当时活动的 span，因此 span 上的 **View profile** 可以使用。
+
+需要 .NET 10 或更高版本，以及自动插桩 **1.21.0**。插件 API 仍是实验性的，请使用与你的自动插桩版本对应的插件版本。
+
+1. 把包添加到应用中，让插件随应用一起部署：
+
+   ```bash
+   dotnet add package Flare.AutoInstrumentation.Profiler
+   ```
+
+2. 在自动插桩下启动应用时加载插件：
+
+   ```bash
+   export OTEL_DOTNET_AUTO_PLUGINS="Flare.AutoInstrumentation.Profiler.FlareProfilerPlugin, Flare.AutoInstrumentation.Profiler"
+   export OTEL_SERVICE_NAME=checkout
+   export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+   . $HOME/.otel-dotnet-auto/instrument.sh && dotnet run
+   ```
+
+   如果你使用了[摄取 API 密钥](../admin/configure-authentication.zh-CN.md#摄取-api-密钥)，为链路设置的密钥同样适用于剖析数据：
+   `OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer%20<密钥>"`。
+
+剖析数据始终通过 OTLP/HTTP 发送到 `<OTEL_EXPORTER_OTLP_ENDPOINT>/v1development/profiles`。如果你的链路通过 gRPC
+发送到 4317 端口，请设置 `OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT=http://localhost:4318/v1development/profiles`。
+
+默认每秒对每个托管线程的调用栈采样一次。在 Flare 中这是 `samples` 类型：每个线程每次采样计数一次。
+阻塞和等待中的线程也会被采样，所以它显示的是时间花在哪里，而不仅是 CPU。可调整的设置：
+
+| 变量 | 默认值 | 含义 |
+| --- | --- | --- |
+| `FLARE_PROFILER_INTERVAL_MS` | `1000` | 调用栈采样的间隔。更小可以捕捉更短的 span，但应用暂停得更频繁。 |
+| `FLARE_PROFILER_THREAD_SAMPLING` | `true` | 关闭调用栈采样，例如只发送内存分配。 |
+| `FLARE_PROFILER_ALLOCATIONS` | `false` | 同时采样内存分配，类型为 `allocations`，单位为字节。 |
+| `FLARE_PROFILER_ALLOCATIONS_PER_MINUTE` | `200` | 每分钟采样的内存分配数。 |
+
+比采样间隔短的 span 往往没有任何样本，其 **View profile** 图可能为空。如果发送失败，插件会丢弃这一批数据，
+并向应用的 stderr 写一行日志，每分钟最多一次。
+
 ### 用 curl 试一试
 
 下面的请求发送一份包含两个调用栈的性能剖析数据。每个样本按索引指向一个调用栈，调用栈从叶子开始列出栈帧。每张表的索引 0 都是空条目。
@@ -118,7 +161,7 @@ Flare 最多合并 5,000 个不同的调用栈。超出时页面会显示 **Trun
 1. 打开一条链路并点击某个 span。
 2. 在 span 面板中点击 **View profile**。
 
-Profiles 页面会打开，且只包含该 span 期间采集的样本。这需要发送端在每个样本上记录当前活动的 span（即剖析数据到 `trace_id` 和 `span_id` 的关联）。否则图为空；点击 **Clear** 可回到服务级图。
+Profiles 页面会打开，且只包含该 span 期间采集的样本。这需要发送端在每个样本上记录当前活动的 span（即剖析数据到 `trace_id` 和 `span_id` 的关联），例如上文介绍的 .NET 插件。eBPF profiler 目前还不会为 .NET 记录它。否则图为空；点击 **Clear** 可回到服务级图。
 
 ## 查询 API
 

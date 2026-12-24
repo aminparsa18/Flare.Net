@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Flare.AutoInstrumentation.Profiler\Flare.AutoInstrumentation.Profiler.csproj" />
+    <!-- For the round trip: the plugin's hand-written request is read back by Flare.Ingest's
+         generated protobuf parser and its own OtlpProfilesMapper. -->
+    <ProjectReference Include="..\Flare.Ingest\Flare.Ingest.csproj" />
+  </ItemGroup>
+
+</Project>

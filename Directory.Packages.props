@@ -63,6 +63,9 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
+    <!-- Flare.AutoInstrumentation.Profiler: must match the opentelemetry-dotnet-instrumentation
+         release it is documented against (docs/how-to/investigate/profile-with-continuous-profiling.md). -->
+    <PackageVersion Include="OpenTelemetry.AutoInstrumentation.PluginApi" Version="1.21.0" />
     <!-- Flare.Aspire (project: src/Aspire.Flare/) - the client-side package (v2 roadmap item).
          Pinned at 11.0.0 to match Microsoft.Extensions.Diagnostics.HealthChecks above (same
          .NET 11 servicing train). -->
