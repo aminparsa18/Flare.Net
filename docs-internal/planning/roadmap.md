@@ -27,8 +27,7 @@ folders are where "what happened and why" actually lives.
   are done ([ADR-0141](../adr/0141-continuous-profiling-ingest.md)), verified with the OpenTelemetry eBPF profiler
   (`otelcol-ebpf-profiler` 0.163.2). Apps under the auto-instrumentation get span-linked profiles from
   `Flare.AutoInstrumentation.Profiler` ([ADR-0290](../adr/0290-auto-instrumentation-profiler-plugin.md), verified
-  end to end with auto-instrumentation 1.21.0). Its first release still needs a nuget.org trusted-publishing policy and
-  the `flare-autoinstrumentation-profiler-v0.1.0` tag. Re-check the plugin API and the native buffer format on each
+  end to end with auto-instrumentation 1.21.0; 0.1.0 is on nuget.org). Re-check the plugin API and the native buffer format on each
   auto-instrumentation release. The Collector's `pprof` receiver (v0.162) still emits samples without a stack table,
   so skip it; re-check on each Collector bump. OTLP profiles is still Alpha, so re-check the vendored proto and the
   profiler version on each bump. Still open: apps that use only the SDK. The eBPF profiler reads the active span only
