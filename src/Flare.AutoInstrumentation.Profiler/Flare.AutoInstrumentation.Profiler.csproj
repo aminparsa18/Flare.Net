@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0, not the repo's net11.0: OpenTelemetry.AutoInstrumentation.PluginApi ships only
+         net10.0 and net462, and the continuous profiler needs .NET 10 or later. See ADR-0290.
+         Tag on release: flare-autoinstrumentation-profiler-v{Version}
+         (see .github/workflows/nuget-publish.yml). -->
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Flare.AutoInstrumentation.Profiler</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Amin Parsa</Authors>
+    <Description>OpenTelemetry .NET Automatic Instrumentation plugin that sends continuous-profiler samples to Flare, a self-hosted OpenTelemetry-native observability platform, as OTLP profiles linked to the active span. Set OTEL_DOTNET_AUTO_PLUGINS to load it; no code change in the app.</Description>
+    <PackageTags>flare;opentelemetry;otlp;profiling;continuous-profiling;auto-instrumentation;observability</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/aminparsa18/Flare.Net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/aminparsa18/Flare.Net</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\logo.png" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Flare.AutoInstrumentation.Profiler.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its version must match the auto-instrumentation release the app runs under. No
+         Google.Protobuf: the OTLP request is written by hand (ProtoWriter). -->
+    <PackageReference Include="OpenTelemetry.AutoInstrumentation.PluginApi" />
+  </ItemGroup>
+
+</Project>

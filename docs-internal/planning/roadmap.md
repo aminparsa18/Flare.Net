@@ -23,23 +23,18 @@ folders are where "what happened and why" actually lives.
   `metadata_entityname` (`azuremonitor` receiver) and
   `ApproximateNumberOfMessagesVisible_avg` with `QueueName` (`awsfirehose` +
   `transform`), and fix the constants in `MessagingQueryBuilder` if they differ.
-- **Continuous profiling: span links.** Ingest, the Profiles page, the how-to and retention (migration
-  0069, `RetentionSignals`) are done ([ADR-0141](../adr/0141-continuous-profiling-ingest.md)), and
-  verified end to end with the OpenTelemetry eBPF profiler (`otelcol-ebpf-profiler` 0.163.2,
-  whole-host, Docker Desktop and Linux). The Collector's `pprof` receiver (v0.162) still emits samples
-  without a stack table, so skip it; re-check on each Collector bump. OTLP profiles is still Alpha, so
-  re-check the vendored proto and the profiler version on each bump. `profile_samples` already stores
-  each sample's linked `TraceId`/`SpanId`; what's missing is a sender that fills them for .NET:
-  - **eBPF path, blocked upstream.** The eBPF profiler reads the active span only from processes
-    that publish it in the OTEP 4947 thread-local (`otel_thread_ctx_v1`, reader merged in
-    `interpreter/threadcontext`). OpenTelemetry .NET doesn't publish it yet
-    ([opentelemetry-dotnet#7404](https://github.com/open-telemetry/opentelemetry-dotnet/issues/7404),
-    unassigned; still absent in 1.22.0); the OTEP rates .NET feasible through a native library. Re-check on
-    each SDK release.
-  - **Auto-instrumentation path, doable now.** The opentelemetry-dotnet-instrumentation continuous
-    profiler already records the span context per sample but ships only a console exporter (its OTLP
-    profiles exporter lives in integration tests). A Flare plugin exporter that maps its samples to
-    OTLP profiles would give linked .NET profiles today.
+- **Continuous profiling: span links for SDK-only .NET apps.** Ingest, the Profiles page, the how-to and retention
+  are done ([ADR-0141](../adr/0141-continuous-profiling-ingest.md)), verified with the OpenTelemetry eBPF profiler
+  (`otelcol-ebpf-profiler` 0.163.2). Apps under the auto-instrumentation get span-linked profiles from
+  `Flare.AutoInstrumentation.Profiler` ([ADR-0290](../adr/0290-auto-instrumentation-profiler-plugin.md), verified
+  end to end with auto-instrumentation 1.21.0). Its first release still needs a nuget.org trusted-publishing policy and
+  the `flare-autoinstrumentation-profiler-v0.1.0` tag. Re-check the plugin API and the native buffer format on each
+  auto-instrumentation release. The Collector's `pprof` receiver (v0.162) still emits samples without a stack table,
+  so skip it; re-check on each Collector bump. OTLP profiles is still Alpha, so re-check the vendored proto and the
+  profiler version on each bump. Still open: apps that use only the SDK. The eBPF profiler reads the active span only
+  from processes that publish it in the OTEP 4947 thread-local (`otel_thread_ctx_v1`), and OpenTelemetry .NET doesn't
+  publish it yet ([opentelemetry-dotnet#7404](https://github.com/open-telemetry/opentelemetry-dotnet/issues/7404),
+  unassigned; still absent in 1.22.0). Re-check on each SDK release.
 - **User settings page (`/settings`), starting with Appearance & layout.**
   The dashboard has outgrown the user-menu dropdown as the home for
   preferences: theme, language and display time zone live in

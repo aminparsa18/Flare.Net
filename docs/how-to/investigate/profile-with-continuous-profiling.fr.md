@@ -71,6 +71,50 @@ docker run --rm --privileged --pid=host alpine nsenter -t 1 -m -- sh -c \
 
 Ouvrez **Profiles**, choisissez un service comme `python3.12` et le type `samples`. Les frames des interpréteurs (Python, Java, .NET et autres) apparaissent par leur nom ; les frames natives restent `module+0xaddress`.
 
+### Profiler une application .NET avec les liens vers les spans
+
+Le profileur eBPF ne sait pas quel span exécutait un thread .NET, donc ses échantillons n'ont pas d'identifiant de trace. Pour les applications .NET
+lancées sous [OpenTelemetry .NET Automatic Instrumentation](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation),
+utilisez plutôt le plugin `Flare.AutoInstrumentation.Profiler`. Il envoie à Flare les échantillons du profileur continu de
+l'auto-instrumentation, et chacun enregistre le span actif sur son thread : **View profile** fonctionne alors sur un span.
+
+Il faut .NET 10 ou plus récent et l'auto-instrumentation **1.21.0**. L'API des plugins est expérimentale : utilisez la version
+du plugin qui correspond à votre version de l'auto-instrumentation.
+
+1. Ajoutez le paquet à l'application, pour que le plugin soit déployé avec elle :
+
+   ```bash
+   dotnet add package Flare.AutoInstrumentation.Profiler
+   ```
+
+2. Chargez le plugin au démarrage de l'application sous l'auto-instrumentation :
+
+   ```bash
+   export OTEL_DOTNET_AUTO_PLUGINS="Flare.AutoInstrumentation.Profiler.FlareProfilerPlugin, Flare.AutoInstrumentation.Profiler"
+   export OTEL_SERVICE_NAME=checkout
+   export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+   . $HOME/.otel-dotnet-auto/instrument.sh && dotnet run
+   ```
+
+   Si vous utilisez des [clés d'API d'ingestion](../admin/configure-authentication.fr.md#clés-api-dingestion), la clé déjà définie pour
+   les traces vaut aussi pour les profils : `OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer%20<clé>"`.
+
+Les profils passent toujours par OTLP/HTTP, vers `<OTEL_EXPORTER_OTLP_ENDPOINT>/v1development/profiles`. Si vos traces passent par gRPC
+sur le port 4317, définissez `OTEL_EXPORTER_OTLP_PROFILES_ENDPOINT=http://localhost:4318/v1development/profiles`.
+
+Par défaut, la pile de chaque thread managé est échantillonnée une fois par seconde. Dans Flare, c'est le type `samples` : un compte par
+thread et par échantillon. Les threads bloqués ou en attente sont échantillonnés aussi : on voit où passe le temps, pas seulement le CPU. Pour l'ajuster :
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `FLARE_PROFILER_INTERVAL_MS` | `1000` | Fréquence d'échantillonnage des piles. Plus bas, on capte des spans plus courts mais l'application est suspendue plus souvent. |
+| `FLARE_PROFILER_THREAD_SAMPLING` | `true` | Désactive l'échantillonnage des piles, par exemple pour n'envoyer que les allocations. |
+| `FLARE_PROFILER_ALLOCATIONS` | `false` | Échantillonne aussi les allocations, en type `allocations`, en octets. |
+| `FLARE_PROFILER_ALLOCATIONS_PER_MINUTE` | `200` | Nombre d'allocations échantillonnées par minute. |
+
+Un span plus court que l'intervalle n'a souvent aucun échantillon, et son graphe **View profile** peut être vide. Si l'envoi
+échoue, le plugin abandonne ce lot et écrit une ligne sur la sortie d'erreur de l'application, au plus une fois par minute.
+
 ### Essayer avec curl
 
 Cette requête envoie un profil avec deux piles. Chaque échantillon désigne une pile par son indice, et une pile liste ses frames en commençant par la feuille. L'indice 0 de chaque table est l'entrée vide.
@@ -118,7 +162,7 @@ Flare fusionne jusqu'à 5 000 piles distinctes. Au-delà, la page affiche **Trun
 1. Ouvrez une trace et cliquez sur un span.
 2. Cliquez sur **View profile** dans le panneau du span.
 
-La page Profiles s'ouvre avec uniquement les échantillons pris pendant ce span. Cela exige un émetteur qui enregistre le span actif sur chaque échantillon (le lien du profil vers `trace_id` et `span_id`). Sans cela, le graphe est vide ; cliquez sur **Clear** pour revenir au graphe du service.
+La page Profiles s'ouvre avec uniquement les échantillons pris pendant ce span. Cela exige un émetteur qui enregistre le span actif sur chaque échantillon (le lien du profil vers `trace_id` et `span_id`), comme le plugin .NET décrit plus haut. Le profileur eBPF ne l'enregistre pas encore pour .NET. Sans cela, le graphe est vide ; cliquez sur **Clear** pour revenir au graphe du service.
 
 ## Interroger l'API
 

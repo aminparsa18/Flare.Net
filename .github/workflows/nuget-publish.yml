@@ -19,6 +19,10 @@
 #   0.5.1 is the last release - see docs-internal/adr/0281.)
 #   - Flare.Aspire         (project: src/Aspire.Flare/)          <- tag aspire-flare-v*.*.*
 #   - Flare.OpenTelemetry  (project: src/Flare.OpenTelemetry/)  <- tag flare-opentelemetry-v*.*.*
+#   - Flare.AutoInstrumentation.Profiler (project: src/Flare.AutoInstrumentation.Profiler/)
+#                                          <- tag flare-autoinstrumentation-profiler-v*.*.*
+#     Targets net10.0 (the auto-instrumentation plugin API has no net11.0 build); the
+#     .NET 11 SDK packs it as is (ADR-0290).
 #   - Flare.Cli            (project: src/Flare.Cli/)             <- tag flare-cli-v*.*.*
 #     ("flare" itself is already taken/unlisted on nuget.org, unrelated to this project -
 #     see src/Flare.Cli/Flare.Cli.csproj's PackageId comment. ToolCommandName is still
@@ -51,6 +55,7 @@ on:
     tags:
       - 'aspire-flare-v*.*.*'
       - 'flare-opentelemetry-v*.*.*'
+      - 'flare-autoinstrumentation-profiler-v*.*.*'
       - 'flare-cli-v*.*.*'
       - 'flare-maui-v*.*.*'
   workflow_dispatch:
@@ -62,6 +67,7 @@ on:
         options:
           - Flare.Aspire
           - Flare.OpenTelemetry
+          - Flare.AutoInstrumentation.Profiler
           - Flare.Cli
           - Flare.Maui
 
@@ -101,6 +107,7 @@ jobs:
             case "$GITHUB_REF_NAME" in
               aspire-flare-v*) PACKAGE="Flare.Aspire" ;;
               flare-opentelemetry-v*) PACKAGE="Flare.OpenTelemetry" ;;
+              flare-autoinstrumentation-profiler-v*) PACKAGE="Flare.AutoInstrumentation.Profiler" ;;
               flare-cli-v*) PACKAGE="Flare.Cli" ;;
               flare-maui-v*) PACKAGE="Flare.Maui" ;;
               *) echo "::error::Unrecognized tag $GITHUB_REF_NAME"; exit 1 ;;
@@ -115,6 +122,10 @@ jobs:
             Flare.OpenTelemetry)
               echo "project=src/Flare.OpenTelemetry/Flare.OpenTelemetry.csproj" >> "$GITHUB_OUTPUT"
               echo "tag_prefix=flare-opentelemetry-v" >> "$GITHUB_OUTPUT"
+              ;;
+            Flare.AutoInstrumentation.Profiler)
+              echo "project=src/Flare.AutoInstrumentation.Profiler/Flare.AutoInstrumentation.Profiler.csproj" >> "$GITHUB_OUTPUT"
+              echo "tag_prefix=flare-autoinstrumentation-profiler-v" >> "$GITHUB_OUTPUT"
               ;;
             Flare.Cli)
               echo "project=src/Flare.Cli/Flare.Cli.csproj" >> "$GITHUB_OUTPUT"
