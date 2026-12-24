@@ -1,0 +1,16 @@
+{
+	"name": "flare-country-outlines-generator",
+	"private": true,
+	"type": "module",
+	"description": "One-off generator for src/dashboard/src/lib/dashboards/country-outlines.json (ADR-0294). Not part of the dashboard build.",
+	"scripts": {
+		"generate": "node generate.mjs ../../src/dashboard/src/lib/dashboards/country-outlines.json"
+	},
+	"devDependencies": {
+		"d3-geo": "3.1.2",
+		"i18n-iso-countries": "7.14.0",
+		"topojson-client": "3.1.0",
+		"topojson-simplify": "3.0.3",
+		"world-atlas": "2.0.2"
+	}
+}

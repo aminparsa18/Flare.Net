@@ -42,6 +42,16 @@ public sealed partial record LogAttributeValuesRequest
     /// Appended last so older clients that never send it stay wire-compatible.
     /// </summary>
     public LogValuesField Field { get; init; } = LogValuesField.Attribute;
+
+    /// <summary>
+    /// Only for <see cref="LogValuesField.Attribute"/>: also count in-scope events that lack
+    /// <see cref="Key"/>, under an empty <see cref="LogAttributeValueInfo.Value"/> (an event
+    /// whose value is the empty string lands there too). Off by default, so autocomplete
+    /// never suggests <c>""</c>. The dashboard's country map sets it to show how many logs
+    /// have no country instead of silently dropping them (ADR-0294). Appended last for wire
+    /// compatibility, like <see cref="Field"/>.
+    /// </summary>
+    public bool IncludeMissing { get; init; }
 }
 
 /// <summary>Source column for <see cref="LogAttributeValuesRequest.Field"/>.</summary>

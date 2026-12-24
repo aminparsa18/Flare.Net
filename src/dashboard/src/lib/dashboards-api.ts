@@ -24,6 +24,7 @@ import type { LegendPosition } from '#lib/dashboards/legend.ts';
 import { TIME_RANGE_PRESETS, type TimeRangePreset } from '#lib/logs/time-range.ts';
 import type { YAxisScale } from '#lib/metrics/axis.ts';
 import type { PanelReducer, PanelStacking, PanelVisualization } from '#lib/dashboards/visualization.ts';
+import type { LogsPanelVisualization } from '#lib/dashboards/country-map.ts';
 
 // ---- Shared shapes (DashboardModels.cs) ------------------------------------
 
@@ -105,10 +106,21 @@ export interface DashboardPanel {
 	 * types" item) - `panelType` stays the data source, this is switchable in place without
 	 * touching `query`. `undefined` means `'timeSeries'` (the line chart every panel had before
 	 * this existed); read it through `parseVisualization`, which also maps an unknown value to
-	 * that default. Meaningless for `Logs`/`Traces` panels. See
-	 * `#lib/dashboards/visualization.ts` and docs-internal/adr/0059-dashboard-panel-visualizations.md.
+	 * that default. See `#lib/dashboards/visualization.ts` and
+	 * docs-internal/adr/0059-dashboard-panel-visualizations.md.
+	 *
+	 * On a `Logs` panel it is a `LogsPanelVisualization` instead: `'countryMap'` draws log
+	 * counts per country (ADR-0294), anything else the volume chart - read it through
+	 * `parseLogsVisualization`. Meaningless for `Traces` panels.
 	 */
-	visualization?: PanelVisualization;
+	visualization?: PanelVisualization | LogsPanelVisualization;
+	/**
+	 * The log attribute a `Logs` panel's country map reads two-letter country codes from -
+	 * `client.geo.country.iso_code` when the GeoIP rule sets a key prefix. `undefined` is
+	 * `geo.country.iso_code`; read through `parseCountryKey`. Kept when switching back to the
+	 * volume chart, like `reducer`.
+	 */
+	countryKey?: string;
 	/**
 	 * How a multi-series `bar` visualization combines its series per bucket: `none` (side by
 	 * side), `normal` (stacked to the total) or `percent` (stacked, each bucket scaled to

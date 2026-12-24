@@ -204,8 +204,51 @@ whose range matches (a "> 300 ms" rule turns the slow tail red). The
 the line and bar charts. Bars always start at zero, so a range can lower the
 floor below zero but not raise it.
 
-Logs and Traces panels have one fixed visualization each (the event-volume
-chart and the trace list), so they don't have this menu.
+A Traces panel is always a trace list, so it doesn't have this menu. A Logs
+panel has its own, described next.
+
+## Showing a Logs panel as a country map
+
+A Logs panel can show where its logs come from: a world map with each
+country shaded by how many of the panel's logs it has. The country comes from
+the `geo.country.iso_code` attribute, which the
+[GeoIP pipeline action](../data/manage-pipeline-rules.md#add-country-and-network-from-an-ip-address) adds.
+Without such a rule there's nothing to draw.
+
+1. Click **Edit**, then the **bar chart** icon in the Logs panel's header.
+2. Choose **Country map**.
+3. If your GeoIP rule sets a key prefix, change **Country attribute** to
+   match, for example `client.geo.country.iso_code` for the prefix `client.`.
+4. Click **Apply**.
+
+![A world map of gateway logs by country, with a tooltip on Brazil and the legend and counts of logs without a country below](../../screenshots/build-custom-dashboards-5-en.webp)
+
+The map follows the dashboard's time range, its variables and the panel's own
+filters, like the volume chart did. Colors go from light to dark in up to
+five steps, spaced on a log scale so a few busy countries don't leave every
+other country in the lightest step. The legend under the map gives each
+step's range, and countries with no logs are gray. Hover over a country to see
+its name, its log count and its share of the panel's logs. Click it to open
+the Logs explorer filtered to that country.
+
+The line under the legend also counts logs the map can't show:
+
+- **No country** — logs without the attribute, such as logs received before
+  the GeoIP rule existed, or from private addresses the database doesn't
+  cover.
+- **Not on the map** — real country codes with no outline, such as Antarctica
+  or islands too small to draw.
+- **Unknown code** — values that aren't a two-letter country code.
+
+**Show table** swaps the map for a table of every value, including those
+three groups. Each row opens the Logs explorer filtered to that value; the
+**No country** row finds the logs without the attribute. If no log in the
+range has the attribute at all, the panel says so and links to
+**Settings > Pipeline rules**.
+
+The country outlines are part of Flare (Natural Earth's public-domain data)
+and load only when a map panel is on screen; nothing is fetched from the
+internet. They show de facto borders.
 
 ## Setting a Y-axis range on a Metrics panel
 
@@ -529,6 +572,9 @@ You can also click a point on a panel's chart:
   segment also filters to that value. A "(not set)" segment filters to
   events that don't have the attribute. The rolled-up "Other" segment
   adds no filter.
+- **Logs, country map** — clicking a country opens the Logs explorer on
+  the panel's time range, filtered to that country. The table view's rows
+  do the same for every value, including **No country**.
 - **Metrics** (line charts) — clicking a point opens the Metrics
   explorer on a window of five buckets either side of it, clamped to the
   range the panel queried. The explorer picks a finer interval for the
@@ -601,6 +647,7 @@ From the **Dashboards** page you can:
   | Metrics, a histogram | p50/p95/p99 lines (just p95 when grouped); the mean for Value, Pie, Table and Bar; a bucket heatmap for Histogram and Heatmap |
   | Metrics, a formula | one query doing the same arithmetic over the operand queries (`exp`, `log`, `sqrt`, `abs`, `ceil`, `floor`) |
   | Logs | stacked bars of `count_over_time` by level (or by the grouped attribute), with the panel's services, severities, search text, attribute and JSON-body filters written as LogQL |
+  | Logs, country map | a Geomap of `sum by (geo_country_iso_code) (count_over_time(...[$__range]))`, placed by Grafana's country lookup. Geomap can't shade countries, so they're markers sized by count, and the "No country" count is left out |
   | Traces | a table from a TraceQL search with the panel's services, statuses, kinds, span names and attribute filters |
   | Text | a Markdown text panel |
 
@@ -632,6 +679,7 @@ From the **Dashboards** page you can:
     Metrics panel also keeps the nearest visualization: stat, gauge and bar
     gauge panels become **Value**, bar charts become **Bar chart**, pie
     charts become **Pie chart**, and histogram panels become **Histogram**, and heatmap panels become **Heatmap**.
+    A Geomap panel becomes a Logs panel shown as a **Country map**.
     **Queries don't** — a Grafana panel's query is written against whatever
     datasource it points at (PromQL, LogQL, ...), which has no equivalent in
     Flare's own log/trace/metric query shapes, so every imported panel's
@@ -694,9 +742,9 @@ always takes priority over it.
   the other direction and does translate queries — see "Managing dashboards".)
   Grafana rows are flattened too: their panels come over, but not as Flare
   rows. Regroup them after importing (see "Grouping panels into rows").
-- **Visualizations are Metrics-only** — Logs and Traces panels can't switch
-  visualization. The histogram pools all series into one distribution;
-  there's no per-series breakdown.
+- **Few visualizations outside Metrics** — a Logs panel is a volume chart or
+  a country map, and a Traces panel is always a trace list. The histogram
+  pools all series into one distribution; there's no per-series breakdown.
 - **No per-panel import** — duplicate and export work per-panel (see
   "Editing a dashboard's layout" above), but a panel's exported JSON can't
   be read back in; only a whole dashboard's export/import round-trips.

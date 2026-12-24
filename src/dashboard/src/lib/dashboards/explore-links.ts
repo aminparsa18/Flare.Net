@@ -75,9 +75,14 @@ export function withLogsGroup(state: SavedState, groupKey: string | null): Saved
 			groupKey === '' ? { path: groupBy.key, operator: 'Absent', value: '' } : { path: groupBy.key, operator: 'Equals', value: groupKey };
 		return { ...state, bodyJsonFilters: [...saved, jsonFilter] };
 	}
-	const bag = groupBy.bag ?? 'Log';
-	const filter: AttributeFilter =
-		groupKey === '' ? { bag, key: groupBy.key, value: '', operator: 'Absent' } : { bag, key: groupBy.key, value: groupKey };
+	return withLogsAttribute(state, groupBy.bag ?? 'Log', groupBy.key, groupKey);
+}
+
+/** `state` (a Logs one) narrowed to events whose `key` equals `value` - `''` meaning events
+ *  without the attribute (an `Absent` filter). Used by grouped volume-chart clicks and by a
+ *  click on a country map (ADR-0294). */
+export function withLogsAttribute(state: SavedState, bag: AttributeFilter['bag'], key: string, value: string): SavedState {
+	const filter: AttributeFilter = value === '' ? { bag, key, value: '', operator: 'Absent' } : { bag, key, value };
 	const saved = Array.isArray(state.attributeFilters) ? (state.attributeFilters as unknown[]) : [];
 	return { ...state, attributeFilters: [...saved, filter] };
 }

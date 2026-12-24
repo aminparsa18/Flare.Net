@@ -19,6 +19,9 @@
 	import { inViewport } from '#lib/actions/in-viewport.ts';
 	import { isReportMode } from '#lib/dashboards/report-mode.ts';
 	import DashboardLogsPanelBody from './panels/DashboardLogsPanelBody.svelte';
+	import DashboardLogsCountryMapBody from './panels/DashboardLogsCountryMapBody.svelte';
+	import LogsVisualizationMenu from './LogsVisualizationMenu.svelte';
+	import { parseCountryKey, parseLogsVisualization, type LogsPanelVisualization } from '#lib/dashboards/country-map.ts';
 	import DashboardMetricsPanelBody from './panels/DashboardMetricsPanelBody.svelte';
 	import DashboardTracesPanelBody from './panels/DashboardTracesPanelBody.svelte';
 	import DashboardTextPanelBody from './panels/DashboardTextPanelBody.svelte';
@@ -45,7 +48,7 @@
 	import type { MetricsSavedViewState } from '#lib/metrics/state.svelte.ts';
 	import { repeatValues, resolvePanelTitle, resolveVariableOverrides, type ResolvedVariableOverrides } from '#lib/dashboards/variables.ts';
 	import { buildAlertDeepLinkHref, type AlertPanelDraft } from '#lib/deep-links.ts';
-	import { panelExplorerHref, panelExplorerState, withCustomRange, withLogsGroup } from '#lib/dashboards/explore-links.ts';
+	import { panelExplorerHref, panelExplorerState, withCustomRange, withLogsAttribute, withLogsGroup } from '#lib/dashboards/explore-links.ts';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import TelescopeIcon from '@lucide/svelte/icons/telescope';
 	import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
@@ -74,6 +77,7 @@
 		onSetYAxisBounds,
 		onSetThresholds,
 		onSetVisualization,
+		onSetLogsVisualization,
 		onSetStacking,
 		onSetColumnUnits,
 		onSetDecimals,
@@ -100,6 +104,7 @@
 		onSetYAxisBounds: (min: number | null, max: number | null, scale: YAxisScale) => void;
 		onSetThresholds: (thresholds: PanelThreshold[]) => void;
 		onSetVisualization: (visualization: PanelVisualization, reducer: PanelReducer | null) => void;
+		onSetLogsVisualization: (visualization: LogsPanelVisualization, countryKey: string) => void;
 		onSetStacking: (stacking: PanelStacking) => void;
 		onSetColumnUnits: (columnUnits: Partial<Record<PanelReducer, string>>) => void;
 		onSetDecimals: (decimals: number | undefined) => void;
@@ -149,6 +154,8 @@
 	const displayTitle = $derived(resolvePanelTitle(panel.title, variables, variableValues, m.dashboardViewer_variableAll()));
 
 	const visualization = $derived(parseVisualization(panel.visualization));
+	const logsVisualization = $derived(parseLogsVisualization(panel.visualization));
+	const countryKey = $derived(parseCountryKey(panel.countryKey));
 	const stacking = $derived(parseStacking(panel.stacking, panel.visualization));
 	const yAxisScale = $derived(effectivePanelYAxisScale(panel));
 	const legendPosition = $derived(parseLegendPosition(panel.legendPosition));
@@ -267,11 +274,27 @@
 		if (groupKey !== undefined) state = withLogsGroup(state, groupKey);
 		void goto(panelExplorerHref(panel.panelType, state));
 	}
+
+	/** A country map click - the Logs Explorer with the panel's own window, narrowed to that
+	 *  attribute value (`''`: logs without it). */
+	function openCountry(value: string, overrides: ResolvedVariableOverrides): void {
+		const state = overrides === variableOverrides ? explorerState : panelExplorerState(panel, timeRangeOverride, overrides);
+		void goto(panelExplorerHref('Logs', withLogsAttribute(state, 'Log', countryKey, value)));
+	}
 </script>
 
 {#snippet panelBody(overrides: ResolvedVariableOverrides, copyTitle: string)}
 			{#if panel.panelType === 'Text'}
 				<DashboardTextPanelBody query={panel.query} {variables} {variableValues} />
+			{:else if panel.panelType === 'Logs' && logsVisualization === 'countryMap'}
+				<DashboardLogsCountryMapBody
+					query={panel.query}
+					{countryKey}
+					{timeRangeOverride}
+					variableOverrides={overrides}
+					{refreshToken}
+					onSelect={(value) => openCountry(value, overrides)}
+				/>
 			{:else if panel.panelType === 'Logs'}
 				<DashboardLogsPanelBody query={panel.query} {timeRangeOverride} variableOverrides={overrides} {refreshToken} onOpenRange={(range, groupKey) => openRange(range, groupKey, overrides)} />
 			{:else if panel.panelType === 'Metrics'}
@@ -382,6 +405,9 @@
 			<PanelDescriptionPopover description={panel.description} onApply={onSetDescription} />
 			{#if variables.length > 0 && panel.panelType !== 'Text'}
 				<PanelVariablesPopover {variables} excludedVariableIds={panel.excludedVariableIds} onToggle={onToggleVariable} />
+			{/if}
+			{#if panel.panelType === 'Logs'}
+				<LogsVisualizationMenu visualization={logsVisualization} countryKey={panel.countryKey} onApply={onSetLogsVisualization} />
 			{/if}
 			{#if panel.panelType === 'Metrics'}
 				<VisualizationMenu {visualization} {stacking} reducer={panel.reducer ?? null} onChange={onSetVisualization} onStackingChange={onSetStacking} />

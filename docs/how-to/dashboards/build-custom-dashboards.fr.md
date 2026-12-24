@@ -238,9 +238,56 @@ s'applique qu'à la courbe et aux diagrammes en barres. Les barres partent toujo
 de zéro : une plage peut abaisser le plancher sous zéro, mais pas le
 relever.
 
-Les panneaux Logs et Traces n'ont qu'une visualisation fixe chacun (le
-graphique de volume d'événements et la liste des traces), ils n'ont donc
-pas ce menu.
+Un panneau Traces est toujours une liste de traces, il n'a donc pas ce menu.
+Un panneau Logs a le sien, décrit ci-dessous.
+
+## Afficher un panneau Logs sous forme de carte des pays
+
+Un panneau Logs peut montrer d'où viennent ses logs : une carte du monde où
+chaque pays est coloré selon le nombre de logs du panneau qui lui
+correspondent. Le pays vient de l'attribut `geo.country.iso_code`, ajouté par
+l'[action GeoIP des règles de pipeline](../data/manage-pipeline-rules.fr.md#ajouter-le-pays-et-le-réseau-à-partir-dune-adresse-ip).
+Sans une telle règle, il n'y a rien à afficher.
+
+1. Cliquez sur **Edit**, puis sur l'icône **diagramme en barres** dans
+   l'en-tête du panneau Logs.
+2. Choisissez **Country map**.
+3. Si votre règle GeoIP définit un préfixe de clé, adaptez **Country
+   attribute** en conséquence, par exemple `client.geo.country.iso_code` pour
+   le préfixe `client.`.
+4. Cliquez sur **Apply**.
+
+![Une carte du monde des logs de la passerelle par pays, avec une infobulle sur le Brésil, et sous la carte la légende et les logs sans pays](../../screenshots/build-custom-dashboards-5-en.webp)
+
+La carte suit la plage de temps du tableau de bord, ses variables et les
+filtres propres au panneau, comme le graphique de volume. Les couleurs vont du
+clair au foncé en cinq paliers au plus, espacés sur une échelle logarithmique
+pour que quelques pays très actifs ne laissent pas tous les autres dans le
+palier le plus clair. La légende sous la carte donne l'intervalle de chaque
+palier, et les pays sans logs sont en gris. Survolez un pays pour voir son
+nom, son nombre de logs et sa part des logs du panneau. Cliquez dessus pour
+ouvrir l'explorateur Logs filtré sur ce pays.
+
+La ligne sous la légende compte aussi les logs que la carte ne peut pas
+montrer :
+
+- **No country** (sans pays) — les logs sans l'attribut, par exemple ceux
+  reçus avant la création de la règle GeoIP, ou venant d'adresses privées que
+  la base ne couvre pas.
+- **Not on the map** (absents de la carte) — des codes de pays réels sans
+  contour, comme l'Antarctique ou des îles trop petites pour être dessinées.
+- **Unknown code** (code inconnu) — des valeurs qui ne sont pas un code de
+  pays à deux lettres.
+
+**Show table** remplace la carte par un tableau de toutes les valeurs, y
+compris ces trois groupes. Chaque ligne ouvre l'explorateur Logs filtré sur
+cette valeur ; la ligne **No country** retrouve les logs sans l'attribut. Si
+aucun log de la plage n'a l'attribut, le panneau l'indique et renvoie vers
+**Settings > Pipeline rules**.
+
+Les contours des pays font partie de Flare (données Natural Earth, du
+domaine public) et ne sont chargés que lorsqu'un panneau carte est affiché ;
+rien n'est téléchargé depuis Internet. Ils montrent les frontières de fait.
 
 ## Définir une plage d'axe Y sur un panneau Metrics
 
@@ -616,6 +663,9 @@ Vous pouvez aussi cliquer sur un point du graphique d'un panneau :
   un clic sur un segment coloré filtre aussi sur cette valeur. Un segment
   « (not set) » filtre les événements qui n'ont pas l'attribut. Le segment
   regroupé « Other » n'ajoute aucun filtre.
+- **Logs, carte des pays** — un clic sur un pays ouvre l'explorateur Logs
+  sur la plage de temps du panneau, filtré sur ce pays. Les lignes de la
+  vue tableau font de même pour chaque valeur, y compris **No country**.
 - **Metrics** (graphiques en lignes) — un clic sur un point ouvre
   l'explorateur Metrics sur une fenêtre de cinq intervalles de part et
   d'autre, bornée à la plage interrogée par le panneau. L'explorateur
@@ -700,6 +750,7 @@ Depuis la page **Dashboards**, vous pouvez :
   | Metrics, un histogramme | lignes p50/p95/p99 (seulement p95 si groupé) ; la moyenne pour Value, Pie, Table et Bar ; une carte de chaleur des buckets pour Histogram et Heatmap |
   | Metrics, une formule | une seule requête qui fait la même arithmétique sur les requêtes opérandes (`exp`, `log`, `sqrt`, `abs`, `ceil`, `floor`) |
   | Logs | des barres empilées de `count_over_time` par niveau (ou par l'attribut de regroupement), avec les services, sévérités, texte de recherche et filtres d'attributs et de corps JSON du panneau écrits en LogQL |
+  | Logs, carte des pays | un Geomap de `sum by (geo_country_iso_code) (count_over_time(...[$__range]))`, placé par la recherche de pays de Grafana. Geomap ne sait pas colorer les pays : ce sont des marqueurs dimensionnés selon le nombre, et le nombre « No country » est omis |
   | Traces | un tableau issu d'une recherche TraceQL avec les services, statuts, genres, noms de spans et filtres d'attributs du panneau |
   | Text | un panneau de texte Markdown |
 
@@ -738,7 +789,8 @@ Depuis la page **Dashboards**, vous pouvez :
     aussi la visualisation la plus proche : les panneaux stat, gauge et bar
     gauge deviennent **Valeur**, les bar charts deviennent **Diagramme en barres**,
     les pie charts deviennent **Camembert** et les panneaux histogram
-    deviennent **Histogramme**, et les panneaux heatmap deviennent **Carte de chaleur**. **Les requêtes, elles, ne le sont pas** —
+    deviennent **Histogramme**, et les panneaux heatmap deviennent **Carte de chaleur**.
+    Un panneau Geomap devient un panneau Logs affiché en **Country map**. **Les requêtes, elles, ne le sont pas** —
     la requête d'un panneau Grafana est écrite pour la source de données
     qu'il cible (PromQL, LogQL, ...), qui n'a aucun équivalent dans les
     formats de requête propres à Flare (logs/traces/métriques), donc la
@@ -811,8 +863,9 @@ d'accueil passent toujours avant.
   Les lignes Grafana sont aussi aplaties : leurs panneaux sont importés,
   mais pas sous forme de lignes Flare. Regroupez-les après l'import (voir
   « Regrouper des panneaux en lignes »).
-- **Les visualisations sont réservées aux panneaux Metrics** — les panneaux
-  Logs et Traces ne peuvent pas changer de visualisation. L'histogramme
+- **Peu de visualisations hors Metrics** — un panneau Logs est un graphique
+  de volume ou une carte des pays, et un panneau Traces est toujours une
+  liste de traces. L'histogramme
   regroupe toutes les séries en une seule distribution ; il n'y a pas de
   détail par série.
 - **Pas d'import par panneau** — la duplication et l'export fonctionnent par

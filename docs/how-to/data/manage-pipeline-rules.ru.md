@@ -129,6 +129,11 @@ IP-адрес не говорит, где он находится и кому п
    `client.geo.country.iso_code`.
 4. Нажмите **Create rule**.
 
+![Действие GeoIP для client.address; предпросмотр показывает страну, регион и город, которые получит каждый выбранный лог](../../screenshots/manage-pipeline-rules-4-ru.webp)
+
+Чтобы увидеть, откуда приходят логи, отобразите панель Logs на дашборде в виде
+[карты стран](../dashboards/build-custom-dashboards.ru.md#отображение-панели-logs-в-виде-карты-стран).
+
 Правило добавляет атрибуты, для которых в ваших файлах есть данные:
 `geo.continent.code`, `geo.country.iso_code`, `geo.region.iso_code`,
 `geo.locality.name`, `as.number`, `as.organization.name`.

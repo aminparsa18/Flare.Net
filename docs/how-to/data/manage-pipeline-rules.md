@@ -119,6 +119,11 @@ license terms.
    `client.geo.country.iso_code`.
 4. Click **Create rule**.
 
+![A GeoIP action on client.address, with the preview showing the country, region and city each sampled log would get](../../screenshots/manage-pipeline-rules-4-en.webp)
+
+To see where your logs come from, show a dashboard Logs panel as a
+[country map](../dashboards/build-custom-dashboards.md#showing-a-logs-panel-as-a-country-map).
+
 The rule adds the attributes your files have data for:
 `geo.continent.code`, `geo.country.iso_code`, `geo.region.iso_code`,
 `geo.locality.name`, `as.number`, `as.organization.name`.

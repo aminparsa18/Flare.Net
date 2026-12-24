@@ -22,6 +22,7 @@
 	import { GridStack, type GridStackNode } from 'gridstack';
 	import 'gridstack/dist/gridstack.min.css';
 	import DashboardPanelCard from './DashboardPanelCard.svelte';
+	import type { LogsPanelVisualization } from '#lib/dashboards/country-map.ts';
 	import type { DashboardPanel, DashboardRow, DashboardVariable } from '#lib/dashboards-api.ts';
 	import type { TimeRangePreset } from '#lib/logs/time-range.ts';
 	import type { PanelThreshold, ThresholdColor } from '#lib/dashboards/thresholds.ts';
@@ -51,6 +52,7 @@
 		onSetYAxisBounds,
 		onSetThresholds,
 		onSetVisualization,
+		onSetLogsVisualization,
 		onSetStacking,
 		onSetColumnUnits,
 		onSetDecimals,
@@ -81,6 +83,7 @@
 		onSetYAxisBounds: (id: string, min: number | null, max: number | null, scale: YAxisScale) => void;
 		onSetThresholds: (id: string, thresholds: PanelThreshold[]) => void;
 		onSetVisualization: (id: string, visualization: PanelVisualization, reducer: PanelReducer | null) => void;
+		onSetLogsVisualization: (id: string, visualization: LogsPanelVisualization, countryKey: string) => void;
 		onSetStacking: (id: string, stacking: PanelStacking) => void;
 		onSetColumnUnits: (id: string, columnUnits: Partial<Record<PanelReducer, string>>) => void;
 		onSetDecimals: (id: string, decimals: number | undefined) => void;
@@ -169,6 +172,7 @@
 					onSetYAxisBounds={(min, max, scale) => onSetYAxisBounds(panel.id, min, max, scale)}
 					onSetThresholds={(thresholds) => onSetThresholds(panel.id, thresholds)}
 					onSetVisualization={(visualization, reducer) => onSetVisualization(panel.id, visualization, reducer)}
+					onSetLogsVisualization={(visualization, countryKey) => onSetLogsVisualization(panel.id, visualization, countryKey)}
 					onSetStacking={(stacking) => onSetStacking(panel.id, stacking)}
 					onSetColumnUnits={(columnUnits) => onSetColumnUnits(panel.id, columnUnits)}
 					onSetDecimals={(decimals) => onSetDecimals(panel.id, decimals)}

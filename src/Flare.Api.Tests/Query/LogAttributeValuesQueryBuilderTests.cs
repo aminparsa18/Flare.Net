@@ -146,6 +146,25 @@ public class LogAttributeValuesQueryBuilderTests
     }
 
     [Fact]
+    public void Build_IncludeMissing_DropsTheMapContainsGuard_SoEventsWithoutTheKeyGroupUnderEmpty()
+    {
+        var request = Request(key: "geo.country.iso_code", limit: 300) with { IncludeMissing = true };
+
+        var result = LogAttributeValuesQueryBuilder.Build(request, Now);
+
+        Assert.Contains("SELECT LogAttributes[{valuesKey:String}] AS Value", result.Sql);
+        Assert.DoesNotContain("mapContains(", result.Sql);
+        Assert.Contains("GROUP BY Value", result.Sql);
+        Assert.Equal(300, result.Parameters.ToDictionary()["valuesLimit"]);
+    }
+
+    [Fact]
+    public void Build_IncludeMissing_DefaultsToOff()
+    {
+        Assert.False(new LogAttributeValuesRequest().IncludeMissing);
+    }
+
+    [Fact]
     public void Build_BodyJsonValue_WithEmptyKey_Throws()
     {
         var request = Request(key: "") with { Field = LogValuesField.BodyJsonValue };

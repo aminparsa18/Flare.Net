@@ -20,6 +20,7 @@
 // API endpoint" shape, just scoped to one panel within `dashboard` instead of a whole
 // dashboard in the list.
 
+import { DEFAULT_COUNTRY_KEY, parseCountryKey, type LogsPanelVisualization } from './country-map';
 import { parseDashboardUrlState } from './url-state';
 import { getDashboard, updateDashboard, type DashboardSummary, type DashboardPanel, type DashboardLayout, type DashboardRow, type DashboardVariable } from '#lib/dashboards-api.ts';
 import type { TimeRangePreset } from '#lib/logs/time-range.ts';
@@ -487,6 +488,26 @@ export class DashboardViewerState {
 								// Saving a legacy `stackedBar` panel rewrites it as `bar`, so carry its stacking along.
 								stacking: parseStacking(p.stacking, p.visualization) === 'none' ? undefined : parseStacking(p.stacking, p.visualization)
 							}
+						: p
+				)
+			});
+		} catch (err) {
+			this.error = err instanceof Error ? err.message : String(err);
+		}
+	}
+
+	/** Switches a Logs panel between the volume chart and the country map (ADR-0294) and sets
+	 *  the attribute the map reads. The defaults (`volume`, `geo.country.iso_code`) clear the
+	 *  fields, so a panel left on the volume chart saves exactly as before this existed. */
+	async setLogsPanelVisualization(panelId: string, visualization: LogsPanelVisualization, countryKey: string): Promise<void> {
+		const dashboard = this.dashboard;
+		if (!dashboard) return;
+		const key = parseCountryKey(countryKey);
+		try {
+			this.dashboard = await this.#saveLayout({
+				panels: dashboard.layout.panels.map((p) =>
+					p.id === panelId
+						? { ...p, visualization: visualization === 'volume' ? undefined : visualization, countryKey: key === DEFAULT_COUNTRY_KEY ? undefined : key }
 						: p
 				)
 			});
