@@ -3440,6 +3440,8 @@
 	"profilesPage_spanFilter": "仅显示 Span {id} 期间采集的样本",
 	"profilesPage_viewTrace": "查看链路",
 	"profilesPage_clearSpan": "清除",
+	"traceWaterfall_viewProfile": "查看性能剖析（{count} 个样本）",
+	"profilesPage_windowEnd": "时间窗口截至 {time}",
 	"spanDetail_viewProfile": "查看性能剖析",
 	"ingestionSignal_profiles": "性能剖析",
 	"rejectedTelemetryDialog_profileNoun": "性能剖析",

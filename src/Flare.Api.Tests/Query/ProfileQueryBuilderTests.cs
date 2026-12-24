@@ -67,6 +67,33 @@ public class ProfileQueryBuilderTests
     }
 
     [Fact]
+    public void BuildProfiledSpans_FiltersByTrace_InThePaddedRange_AndSkipsUnlinkedSamples()
+    {
+        var ms = End.ToUnixTimeMilliseconds();
+        var built = ProfileQueryBuilder.BuildProfiledSpans(new ProfiledSpansRequest { TraceId = "ABC", FromUnixMs = ms, ToUnixMs = ms + 1000 });
+
+        Assert.Contains("TraceId = {traceId:String}", built.Sql);
+        Assert.Contains("SpanId != ''", built.Sql);
+        Assert.Contains("GROUP BY SpanId, Service, SampleType, SampleUnit", built.Sql);
+        var values = built.Parameters.Cast<System.Data.Common.DbParameter>().ToDictionary(p => p.ParameterName, p => p.Value);
+        Assert.Equal("abc", values["traceId"]);
+        Assert.Equal((End - ProfileQueryBuilder.SpansPadding).UtcDateTime, values["from"]);
+        Assert.Equal((End.AddSeconds(1) + ProfileQueryBuilder.SpansPadding).UtcDateTime, values["to"]);
+    }
+
+    [Theory]
+    [InlineData("abc", 1000L, 1000L, true)]
+    [InlineData("", 1000L, 2000L, false)]
+    [InlineData("abc", null, 2000L, false)]
+    [InlineData("abc", 1000L, null, false)]
+    [InlineData("abc", 2000L, 1000L, false)]
+    [InlineData("abc", 1000L, long.MaxValue, false)]
+    public void IsValid_NeedsATraceAndAnOrderedRange(string traceId, long? from, long? to, bool expected)
+    {
+        Assert.Equal(expected, ProfileQueryBuilder.IsValid(new ProfiledSpansRequest { TraceId = traceId, FromUnixMs = from, ToUnixMs = to }));
+    }
+
+    [Fact]
     public void Where_AppliesTheProjectScope()
     {
         ServiceScope.Current = ["checkout", "web-*"];

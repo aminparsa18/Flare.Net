@@ -10,6 +10,9 @@
 	import { traceDetailContext } from '#lib/traces/trace-context.ts';
 	import { computeCriticalPath } from '#lib/traces/critical-path.ts';
 	import { detectNPlusOne } from '#lib/traces/n-plus-one.ts';
+	import { spanProfileHref } from '#lib/profiles/span-link.ts';
+	import { formatNumber } from '#lib/format/number.ts';
+	import FlameIcon from '@lucide/svelte/icons/flame';
 	import DatabaseZapIcon from '@lucide/svelte/icons/database-zap';
 	import type { SpanTreeRow } from '#lib/traces/span-tree.ts';
 	import { kindIcon, kindLabel } from '#lib/traces/status.ts';
@@ -339,6 +342,7 @@
 				{@const isCollapsed = collapsed.has(span.spanId)}
 				{@const isMatch = detail.spanSearchMatchSet.has(span.spanId)}
 				{@const finding = nPlusOne.get(span.spanId)}
+				{@const profile = detail.profiles.get(span.spanId)}
 				<!-- role="button" div rather than a real <button>: the row nests the
 				     expand/collapse toggle, and a <button> can't contain another. Explicit
 				     aria-label so the row's accessible name isn't prefixed with the nested
@@ -410,6 +414,18 @@
 							<ZapIcon class="text-warning size-3 shrink-0" />
 						{/if}
 						<span class="min-w-0 flex-1 truncate">{span.name || '—'}</span>
+						{#if profile}
+							{@const label = m.traceWaterfall_viewProfile({ count: formatNumber(profile.sampleCount) })}
+							<a
+								class="text-muted-foreground hover:bg-muted hover:text-foreground -my-1 flex size-5 shrink-0 items-center justify-center rounded"
+								href={spanProfileHref(span.traceId, profile)}
+								title={label}
+								aria-label={label}
+								onclick={(e) => e.stopPropagation()}
+							>
+								<FlameIcon class="size-3.5" />
+							</a>
+						{/if}
 						{#if finding}
 							{@const label = m.traceWaterfall_nPlusOne({ count: finding.count, statement: finding.statement })}
 							<span

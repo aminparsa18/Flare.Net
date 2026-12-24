@@ -111,7 +111,7 @@ eBPF profiler 无法得知 .NET 线程当时在执行哪个 span，所以它的�
 | `FLARE_PROFILER_ALLOCATIONS` | `false` | 同时采样内存分配，类型为 `allocations`，单位为字节。 |
 | `FLARE_PROFILER_ALLOCATIONS_PER_MINUTE` | `200` | 每分钟采样的内存分配数。 |
 
-比采样间隔短的 span 往往没有任何样本，其 **View profile** 图可能为空。如果发送失败，插件会丢弃这一批数据，
+比采样间隔短的 span 往往没有任何样本，因此没有 **View profile** 按钮。如果发送失败，插件会丢弃这一批数据，
 并向应用的 stderr 写一行日志，每分钟最多一次。
 
 ### 用 curl 试一试
@@ -158,10 +158,12 @@ Flare 最多合并 5,000 个不同的调用栈。超出时页面会显示 **Trun
 
 ## 剖析单个 span
 
-1. 打开一条链路并点击某个 span。
-2. 在 span 面板中点击 **View profile**。
+1. 打开一条链路。在瀑布图中，有性能剖析样本的 span 名称旁会显示火焰图标。
+2. 点击该图标，或点击 span 后在 span 面板中点击 **View profile**。
 
-Profiles 页面会打开，且只包含该 span 期间采集的样本。这需要发送端在每个样本上记录当前活动的 span（即剖析数据到 `trace_id` 和 `span_id` 的关联），例如上文介绍的 .NET 插件。eBPF profiler 目前还不会为 .NET 记录它。否则图为空；点击 **Clear** 可回到服务级图。
+Profiles 页面打开后只包含该 span 期间采集的样本，并且时间窗口会定位到样本的采集时间，因此对较早的链路同样有效。如果该 span 有多种样本类型，会先打开衡量时间的类型；可用**样本类型**选择器切换。子 span 中的工作属于子 span 自身，请分别打开它们的剖析。
+
+没有样本时，不会显示图标和按钮。发送端必须在每个样本上记录当时活动的 span（剖析数据指向 `trace_id` 和 `span_id` 的链接），上文介绍的 .NET 插件就是这样做的。eBPF 剖析器目前还不会为 .NET 记录它。点击 **Clear** 可返回当前的整个服务的火焰图。
 
 ## 查询 API
 
@@ -174,6 +176,11 @@ curl -s -X POST http://localhost:8080/api/profiles/types \
 curl -s -X POST http://localhost:8080/api/profiles/flamegraph \
   -H 'Content-Type: application/json' \
   -d '{"service":"checkout","sampleType":"cpu","windowMinutes":60,"traceId":"<hex>","spanId":"<hex>"}'
+
+# 链路中哪些 span 有样本？传入链路的开始和结束时间
+curl -s -X POST http://localhost:8080/api/profiles/spans \
+  -H 'Content-Type: application/json' \
+  -d '{"traceId":"<hex>","fromUnixMs":1700000000000,"toUnixMs":1700000005000}'
 ```
 
 火焰图响应是挂在合成根节点 `all` 下的 `{ name, total, self, children }` 树。`sampleUnit` 说明数值单位是纳秒、字节还是普通计数。

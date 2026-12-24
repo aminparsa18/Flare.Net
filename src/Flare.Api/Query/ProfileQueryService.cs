@@ -10,6 +10,8 @@ public interface IProfileQueryService
     Task<ProfileTypesResponse> GetTypesAsync(ProfileTypesRequest request, CancellationToken cancellationToken);
 
     Task<FlameGraphResponse> GetFlameGraphAsync(FlameGraphRequest request, CancellationToken cancellationToken);
+
+    Task<ProfiledSpansResponse> GetProfiledSpansAsync(ProfiledSpansRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -74,5 +76,28 @@ public sealed class ProfileQueryService([FromKeyedServices(FlareClickHouse.Query
             Truncated = truncated,
             Root = FlameGraphBuilder.Build(stacks),
         };
+    }
+
+    public async Task<ProfiledSpansResponse> GetProfiledSpansAsync(ProfiledSpansRequest request, CancellationToken cancellationToken)
+    {
+        var built = ProfileQueryBuilder.BuildProfiledSpans(request);
+
+        var spans = new List<ProfiledSpan>();
+        await using var reader = await client.ExecuteReaderAsync(built.Sql, built.Parameters, QuerySafety.Full(queryLimits.Value), cancellationToken);
+        while (reader.Read())
+        {
+            spans.Add(new ProfiledSpan
+            {
+                SpanId = reader.GetString(0),
+                Service = reader.GetString(1),
+                SampleType = reader.GetString(2),
+                SampleUnit = reader.GetString(3),
+                SampleCount = reader.GetFieldValue<ulong>(4),
+                FirstSeenUnixMs = reader.GetFieldValue<long>(5),
+                LastSeenUnixMs = reader.GetFieldValue<long>(6),
+            });
+        }
+
+        return new ProfiledSpansResponse { Spans = spans };
     }
 }

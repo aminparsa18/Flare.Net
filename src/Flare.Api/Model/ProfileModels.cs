@@ -99,3 +99,47 @@ public sealed partial record FlameGraphResponse
     /// <summary>Synthetic <c>all</c> root whose <see cref="FlameGraphNode.Total"/> is the sum over every stack; its children are the real root frames.</summary>
     public required FlameGraphNode Root { get; init; }
 }
+
+/// <summary>
+/// Request body for <c>POST /api/profiles/spans</c>: which spans of one trace have profile samples.
+/// The time range is the trace's own; the server pads it (<see cref="Query.ProfileQueryBuilder.SpansPadding"/>).
+/// </summary>
+[MemoryPackable]
+[GenerateTypeScript]
+public sealed partial record ProfiledSpansRequest
+{
+    /// <summary>Lower-hex trace id. Required.</summary>
+    public string? TraceId { get; init; }
+
+    /// <summary>Start of the trace, as Unix epoch milliseconds. Required.</summary>
+    public long? FromUnixMs { get; init; }
+
+    /// <summary>End of the trace, as Unix epoch milliseconds. Required.</summary>
+    public long? ToUnixMs { get; init; }
+}
+
+/// <summary>One (span, service, sample type) with samples, and when they were taken.</summary>
+[MemoryPackable]
+public sealed partial record ProfiledSpan
+{
+    public required string SpanId { get; init; }
+
+    /// <summary>The profile's own <c>ServiceName</c>, which can differ from the span's (a host profiler names services itself).</summary>
+    public required string Service { get; init; }
+
+    public required string SampleType { get; init; }
+
+    public required string SampleUnit { get; init; }
+
+    public required ulong SampleCount { get; init; }
+
+    public required long FirstSeenUnixMs { get; init; }
+
+    public required long LastSeenUnixMs { get; init; }
+}
+
+[MemoryPackable]
+public sealed partial record ProfiledSpansResponse
+{
+    public required IReadOnlyList<ProfiledSpan> Spans { get; init; }
+}

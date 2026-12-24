@@ -3440,6 +3440,8 @@
 	"profilesPage_spanFilter": "Only samples taken during span {id}",
 	"profilesPage_viewTrace": "View trace",
 	"profilesPage_clearSpan": "Clear",
+	"traceWaterfall_viewProfile": "View profile ({count} samples)",
+	"profilesPage_windowEnd": "Window ends {time}",
 	"spanDetail_viewProfile": "View profile",
 	"ingestionSignal_profiles": "Profiles",
 	"rejectedTelemetryDialog_profileNoun": "profile",

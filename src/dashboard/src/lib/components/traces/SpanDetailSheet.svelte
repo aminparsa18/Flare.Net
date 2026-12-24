@@ -22,6 +22,8 @@
 	import { goto } from '$app/navigation';
 	import { pinnedSpanAttributes } from '#lib/logs/pinned-attributes.svelte.ts';
 	import { severityVariant } from '#lib/logs/severity.ts';
+	import { spanProfileHref } from '#lib/profiles/span-link.ts';
+	import { formatNumber } from '#lib/format/number.ts';
 	import FlameIcon from '@lucide/svelte/icons/flame';
 	import * as m from '#lib/paraglide/messages.js';
 	import { formatTimestamp } from '#lib/time/format.ts';
@@ -29,6 +31,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 
 	const detail = traceDetailContext.get();
+	const profile = $derived(detail.selectedSpanId ? detail.profiles.get(detail.selectedSpanId) : undefined);
 
 	// Same OTel exception semantic-conventions key EventDetailSheet special-cases out of the
 	// generic attribute table - here it matters even more, since AttributeTable truncates
@@ -211,10 +214,12 @@
 						<ClockIcon data-icon="inline-start" />
 						{m.spanDetail_aroundThis()}
 					</Button>
-					<Button variant="outline" size="sm" href={withBase(`/profiles?service=${encodeURIComponent(span.serviceName)}&traceId=${span.traceId}&spanId=${span.spanId}`)}>
-						<FlameIcon data-icon="inline-start" />
-						{m.spanDetail_viewProfile()}
-					</Button>
+					{#if profile}
+						<Button variant="outline" size="sm" href={spanProfileHref(span.traceId, profile)} title={m.traceWaterfall_viewProfile({ count: formatNumber(profile.sampleCount) })}>
+							<FlameIcon data-icon="inline-start" />
+							{m.spanDetail_viewProfile()}
+						</Button>
+					{/if}
 					<Button variant="outline" size="sm" onclick={() => copySpanLink(span.traceId, span.spanId)}>
 						{#if linkCopied}
 							<CheckIcon data-icon="inline-start" />

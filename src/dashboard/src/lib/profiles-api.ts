@@ -1,5 +1,5 @@
-// Client for Flare.Api's continuous-profiling endpoints (`POST /api/profiles/types` and
-// `POST /api/profiles/flamegraph`, src/Flare.Api/Endpoints/ProfileEndpoints.cs, ADR-0141).
+// Client for Flare.Api's continuous-profiling endpoints (`POST /api/profiles/types`,
+// `/flamegraph` and `/spans`, src/Flare.Api/Endpoints/ProfileEndpoints.cs, ADR-0141).
 // Plain JSON, same as `n-plus-one-api.ts`: the flame graph is a recursive tree, which the
 // MemoryPack adapter layer isn't worth maintaining for.
 
@@ -46,6 +46,17 @@ export interface FlameGraphRequest {
 	spanId?: string;
 }
 
+export interface ProfiledSpan {
+	spanId: string;
+	/** The profile's own service name - can differ from the span's. */
+	service: string;
+	sampleType: string;
+	sampleUnit: string;
+	sampleCount: number;
+	firstSeenUnixMs: number;
+	lastSeenUnixMs: number;
+}
+
 async function post<T>(path: string, body: unknown, what: string, signal?: AbortSignal): Promise<T> {
 	const res = await apiFetch(`${API_BASE_URL}${path}`, {
 		method: 'POST',
@@ -57,10 +68,16 @@ async function post<T>(path: string, body: unknown, what: string, signal?: Abort
 	return (await res.json()) as T;
 }
 
-export function getProfileTypes(windowMinutes: number, signal?: AbortSignal): Promise<ProfileTypesResponse> {
-	return post('/api/profiles/types', { windowMinutes }, 'Profile types query', signal);
+export function getProfileTypes(windowMinutes: number, endUnixMs?: number, signal?: AbortSignal): Promise<ProfileTypesResponse> {
+	return post('/api/profiles/types', { windowMinutes, endUnixMs }, 'Profile types query', signal);
 }
 
 export function getFlameGraph(request: FlameGraphRequest, signal?: AbortSignal): Promise<FlameGraphResponse> {
 	return post('/api/profiles/flamegraph', request, 'Flame graph query', signal);
+}
+
+/** Which spans of a trace have profile samples. The range is the trace's own; the server pads it. */
+export async function getProfiledSpans(traceId: string, fromUnixMs: number, toUnixMs: number, signal?: AbortSignal): Promise<ProfiledSpan[]> {
+	const res = await post<{ spans: ProfiledSpan[] }>('/api/profiles/spans', { traceId, fromUnixMs, toUnixMs }, 'Profiled spans query', signal);
+	return res.spans;
 }

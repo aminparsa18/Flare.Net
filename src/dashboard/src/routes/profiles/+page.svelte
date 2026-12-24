@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Continuous profiling: the merged call tree of one service's samples of one type
 	// (cpu, alloc_space, ...) over a window, optionally narrowed to one span via
-	// `?traceId=&spanId=` (the "View profile" link in SpanDetailSheet). ADR-0141.
+	// `?traceId=&spanId=` (the profile links on a trace, #lib/profiles/span-link.ts), which
+	// also set `end` so the window sits where the samples are. ADR-0141.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -14,6 +15,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.ts';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
+	import { formatTimestamp } from '#lib/time/format.ts';
 	import XIcon from '@lucide/svelte/icons/x';
 	import * as m from '#lib/paraglide/messages.js';
 
@@ -23,6 +25,8 @@
 	let sampleType = $state(params.get('sampleType') ?? '');
 	let traceId = $state(params.get('traceId') ?? '');
 	let spanId = $state(params.get('spanId') ?? '');
+	/** Where the window ends (Unix ms); undefined = now. */
+	let endUnixMs = $state<number | undefined>(Number(params.get('end')) || undefined);
 
 	let types = $state<ProfileTypeInfo[]>([]);
 	let graph = $state<FlameGraphResponse | null>(null);
@@ -44,6 +48,7 @@
 		if (sampleType) q.set('sampleType', sampleType);
 		if (traceId) q.set('traceId', traceId);
 		if (spanId) q.set('spanId', spanId);
+		if (endUnixMs) q.set('end', String(endUnixMs));
 		if (windowPreset !== '1h') q.set('window', windowPreset);
 		const qs = q.toString();
 		void goto(withBase(`/profiles${qs ? `?${qs}` : ''}`), { replace: true, reset: false });
@@ -55,17 +60,18 @@
 		loading = true;
 		error = null;
 		try {
-			const typesResponse = await getProfileTypes(windowMinutes, mine.signal);
+			const typesResponse = await getProfileTypes(windowMinutes, endUnixMs, mine.signal);
 			types = typesResponse.types;
 			typesLoaded = true;
-			// Default to the first series when nothing (valid) is selected.
-			if (!types.some((t) => t.service === service)) service = types[0]?.service ?? '';
+			// Default to the first series when nothing (valid) is selected - but not for a span:
+			// another service's profile would be the wrong answer to the link that was followed.
+			if (!traceId && !spanId && !types.some((t) => t.service === service)) service = types[0]?.service ?? '';
 			if (!types.some((t) => t.service === service && t.sampleType === sampleType)) {
 				sampleType = types.find((t) => t.service === service)?.sampleType ?? '';
 			}
 			if (sampleType) {
 				graph = await getFlameGraph(
-					{ service, sampleType, windowMinutes, traceId: traceId || undefined, spanId: spanId || undefined },
+					{ service, sampleType, windowMinutes, endUnixMs, traceId: traceId || undefined, spanId: spanId || undefined },
 					mine.signal
 				);
 			} else {
@@ -83,6 +89,7 @@
 	function clearSpanFilter() {
 		traceId = '';
 		spanId = '';
+		endUnixMs = undefined;
 		void load();
 	}
 
@@ -160,9 +167,14 @@
 		</Button>
 	</div>
 
-	{#if spanId || traceId}
+	{#if spanId || traceId || endUnixMs}
 		<div class="flex items-center gap-2 border-b px-4 py-1.5 text-xs">
-			<span class="text-muted-foreground">{m.profilesPage_spanFilter({ id: spanId || traceId })}</span>
+			{#if spanId || traceId}
+				<span class="text-muted-foreground">{m.profilesPage_spanFilter({ id: spanId || traceId })}</span>
+			{/if}
+			{#if endUnixMs}
+				<span class="text-muted-foreground">{m.profilesPage_windowEnd({ time: formatTimestamp(endUnixMs) })}</span>
+			{/if}
 			{#if traceId}
 				<a class="text-primary hover:underline" href={withBase(`/traces/${traceId}${spanId ? `?span=${spanId}` : ''}`)}>{m.profilesPage_viewTrace()}</a>
 			{/if}
@@ -177,7 +189,7 @@
 		<p class="text-destructive px-4 py-3 text-sm">{error}</p>
 	{:else if typesLoaded && types.length === 0}
 		<p class="text-muted-foreground px-4 py-6 text-sm">{m.profilesPage_noTypes()}</p>
-	{:else if graph && graph.root.total === 0}
+	{:else if (graph && graph.root.total === 0) || (typesLoaded && !loading && !graph)}
 		<p class="text-muted-foreground px-4 py-6 text-sm">{m.profilesPage_empty()}</p>
 	{:else if graph && graph.root.children.length === 0}
 		<p class="text-muted-foreground px-4 py-6 text-sm">{m.profilesPage_noStacks()}</p>

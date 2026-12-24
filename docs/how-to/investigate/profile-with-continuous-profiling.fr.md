@@ -112,7 +112,7 @@ thread et par échantillon. Les threads bloqués ou en attente sont échantillon
 | `FLARE_PROFILER_ALLOCATIONS` | `false` | Échantillonne aussi les allocations, en type `allocations`, en octets. |
 | `FLARE_PROFILER_ALLOCATIONS_PER_MINUTE` | `200` | Nombre d'allocations échantillonnées par minute. |
 
-Un span plus court que l'intervalle n'a souvent aucun échantillon, et son graphe **View profile** peut être vide. Si l'envoi
+Un span plus court que l'intervalle n'a souvent aucun échantillon, et n'a donc pas de bouton **View profile**. Si l'envoi
 échoue, le plugin abandonne ce lot et écrit une ligne sur la sortie d'erreur de l'application, au plus une fois par minute.
 
 ### Essayer avec curl
@@ -159,10 +159,12 @@ Flare fusionne jusqu'à 5 000 piles distinctes. Au-delà, la page affiche **Trun
 
 ## Profiler un span
 
-1. Ouvrez une trace et cliquez sur un span.
-2. Cliquez sur **View profile** dans le panneau du span.
+1. Ouvrez une trace. Les spans qui ont des échantillons de profil affichent une icône de flamme à côté de leur nom dans la cascade.
+2. Cliquez sur l'icône, ou cliquez sur le span puis sur **View profile** dans le panneau du span.
 
-La page Profiles s'ouvre avec uniquement les échantillons pris pendant ce span. Cela exige un émetteur qui enregistre le span actif sur chaque échantillon (le lien du profil vers `trace_id` et `span_id`), comme le plugin .NET décrit plus haut. Le profileur eBPF ne l'enregistre pas encore pour .NET. Sans cela, le graphe est vide ; cliquez sur **Clear** pour revenir au graphe du service.
+La page Profiles s'ouvre avec uniquement les échantillons pris pendant ce span, et sa fenêtre de temps est placée au moment où ils ont été pris : cela fonctionne donc aussi pour les anciennes traces. Si le span a plusieurs types d'échantillon, un type mesurant le temps s'ouvre en premier ; changez-en avec le sélecteur de **type d'échantillon**. Le travail effectué dans les spans enfants appartient à ces spans : ouvrez leurs profils séparément.
+
+Sans échantillon, il n'y a ni icône ni bouton. L'émetteur doit enregistrer le span actif sur chaque échantillon (le lien du profil vers `trace_id` et `span_id`), comme le plugin .NET décrit plus haut. Le profileur eBPF ne l'enregistre pas encore pour .NET. Cliquez sur **Clear** pour revenir au graphe actuel du service.
 
 ## Interroger l'API
 
@@ -175,6 +177,11 @@ curl -s -X POST http://localhost:8080/api/profiles/types \
 curl -s -X POST http://localhost:8080/api/profiles/flamegraph \
   -H 'Content-Type: application/json' \
   -d '{"service":"checkout","sampleType":"cpu","windowMinutes":60,"traceId":"<hex>","spanId":"<hex>"}'
+
+# Quels spans d'une trace ont des échantillons ? Passez le début et la fin de la trace
+curl -s -X POST http://localhost:8080/api/profiles/spans \
+  -H 'Content-Type: application/json' \
+  -d '{"traceId":"<hex>","fromUnixMs":1700000000000,"toUnixMs":1700000005000}'
 ```
 
 La réponse du flame graph est un arbre `{ name, total, self, children }` sous une racine synthétique `all`. `sampleUnit` indique si les valeurs sont en nanosecondes, en octets ou un simple compteur.
