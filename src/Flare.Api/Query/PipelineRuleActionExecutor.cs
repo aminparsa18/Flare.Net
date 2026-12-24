@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Flare.Api.Model;
+using Flare.ServiceDefaults.GeoIp;
 
 namespace Flare.Api.Query;
 
@@ -9,7 +10,7 @@ namespace Flare.Api.Query;
 /// Pure <see cref="LogEventDto"/> → <see cref="LogEventDto"/> action application - the
 /// preview endpoint's counterpart to <c>Flare.Ingest.Pipeline.Rules.PipelineRuleExecutor</c>,
 /// mirroring its <see cref="RuleActionKind.ExtractRegex"/>/<see cref="RuleActionKind.RedactRegex"/>/
-/// <see cref="RuleActionKind.ParseJson"/> semantics field-for-field against <see cref="Flare.Api.Model.LogEventDto"/> instead of
+/// <see cref="RuleActionKind.ParseJson"/>/<see cref="RuleActionKind.GeoIp"/> semantics field-for-field against <see cref="Flare.Api.Model.LogEventDto"/> instead of
 /// <c>Flare.Ingest.Model.LogEvent</c>.
 /// </summary>
 /// <remarks>
@@ -32,21 +33,22 @@ public static class PipelineRuleActionExecutor
 {
     private static readonly ConcurrentDictionary<string, Regex?> CompiledPatterns = new();
 
-    public static LogEventDto Apply(LogEventDto logEvent, IReadOnlyList<PipelineRuleAction> actions)
+    public static LogEventDto Apply(LogEventDto logEvent, IReadOnlyList<PipelineRuleAction> actions, IGeoIpLookup? geoIp = null)
     {
         foreach (var action in actions)
         {
-            logEvent = ApplyAction(logEvent, action);
+            logEvent = ApplyAction(logEvent, action, geoIp);
         }
 
         return logEvent;
     }
 
-    private static LogEventDto ApplyAction(LogEventDto logEvent, PipelineRuleAction action) => action.Kind switch
+    private static LogEventDto ApplyAction(LogEventDto logEvent, PipelineRuleAction action, IGeoIpLookup? geoIp) => action.Kind switch
     {
         RuleActionKind.ExtractRegex when action.ExtractRegex is { } extract => ApplyExtract(logEvent, extract),
         RuleActionKind.RedactRegex when action.RedactRegex is { } redact => ApplyRedact(logEvent, redact),
         RuleActionKind.ParseJson when action.ParseJson is { } parse => ApplyParseJson(logEvent, parse),
+        RuleActionKind.GeoIp when action.GeoIp is { } geo => ApplyGeoIp(logEvent, geo, geoIp),
         _ => logEvent,
     };
 
@@ -189,6 +191,23 @@ public static class PipelineRuleActionExecutor
                     break;
             }
         }
+    }
+
+    /// <summary>No lookup, no loaded file, a missing attribute or an unknown address all leave the event as it is.</summary>
+    private static LogEventDto ApplyGeoIp(LogEventDto logEvent, GeoIpAction action, IGeoIpLookup? geoIp)
+    {
+        if (geoIp?.Lookup(logEvent.LogAttributes.GetValueOrDefault(action.SourceAttributeKey)) is not { } found)
+        {
+            return logEvent;
+        }
+
+        var attributes = new Dictionary<string, string>(logEvent.LogAttributes);
+        foreach (var (key, value) in found)
+        {
+            attributes[action.KeyPrefix + key] = value;
+        }
+
+        return logEvent with { LogAttributes = attributes };
     }
 
     /// <summary><see langword="null"/> = <c>Body</c>, matching <see cref="ExtractRegexAction.SourceAttributeKey"/>/<see cref="RedactRegexAction.SourceAttributeKey"/>'s own doc comments.</summary>

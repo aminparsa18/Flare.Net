@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Flare.Ingest.Model;
+using Flare.ServiceDefaults.GeoIp;
 
 namespace Flare.Ingest.Pipeline.Rules;
 
@@ -31,7 +32,7 @@ public static class PipelineRuleExecutor
 {
     private static readonly ConcurrentDictionary<string, Regex?> CompiledPatterns = new();
 
-    public static LogEvent Apply(LogEvent logEvent, IReadOnlyList<PipelineRule> rules)
+    public static LogEvent Apply(LogEvent logEvent, IReadOnlyList<PipelineRule> rules, IGeoIpLookup? geoIp = null)
     {
         foreach (var rule in rules)
         {
@@ -42,18 +43,19 @@ public static class PipelineRuleExecutor
 
             foreach (var action in rule.Actions)
             {
-                logEvent = ApplyAction(logEvent, action);
+                logEvent = ApplyAction(logEvent, action, geoIp);
             }
         }
 
         return logEvent;
     }
 
-    private static LogEvent ApplyAction(LogEvent logEvent, PipelineRuleAction action) => action.Kind switch
+    private static LogEvent ApplyAction(LogEvent logEvent, PipelineRuleAction action, IGeoIpLookup? geoIp) => action.Kind switch
     {
         RuleActionKind.ExtractRegex when action.ExtractRegex is { } extract => ApplyExtract(logEvent, extract),
         RuleActionKind.RedactRegex when action.RedactRegex is { } redact => ApplyRedact(logEvent, redact),
         RuleActionKind.ParseJson when action.ParseJson is { } parse => ApplyParseJson(logEvent, parse),
+        RuleActionKind.GeoIp when action.GeoIp is { } geo => ApplyGeoIp(logEvent, geo, geoIp),
         _ => logEvent,
     };
 
@@ -196,6 +198,23 @@ public static class PipelineRuleExecutor
                     break;
             }
         }
+    }
+
+    /// <summary>No lookup, no loaded file, a missing attribute or an unknown address all leave the event as it is.</summary>
+    private static LogEvent ApplyGeoIp(LogEvent logEvent, GeoIpAction action, IGeoIpLookup? geoIp)
+    {
+        if (geoIp?.Lookup(logEvent.LogAttributes.GetValueOrDefault(action.SourceAttributeKey)) is not { } found)
+        {
+            return logEvent;
+        }
+
+        var attributes = new Dictionary<string, string>(logEvent.LogAttributes);
+        foreach (var (key, value) in found)
+        {
+            attributes[action.KeyPrefix + key] = value;
+        }
+
+        return logEvent with { LogAttributes = attributes };
     }
 
     /// <summary><see langword="null"/> = <c>Body</c>, matching <see cref="ExtractRegexAction.SourceAttributeKey"/>/<see cref="RedactRegexAction.SourceAttributeKey"/>'s own doc comments.</summary>

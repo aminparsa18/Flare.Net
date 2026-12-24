@@ -67,14 +67,10 @@ folders are where "what happened and why" actually lives.
   - Alert integrations beyond webhook/Slack/Telegram/email/PagerDuty: Teams, Opsgenie, Discord, and a Jira ticket on
     first occurrence.
 - **Security monitoring (not a SIEM).** The audit log has a hash chain, export and forwarding
-  ([ADR-0202](../adr/0202-audit-log-hash-chain-and-export.md), [ADR-0203](../adr/0203-audit-log-forwarding.md)). Two
-  small items fit the existing design; correlation rules, case management and threat-intel feeds stay out of scope.
+  ([ADR-0202](../adr/0202-audit-log-hash-chain-and-export.md), [ADR-0203](../adr/0203-audit-log-forwarding.md)). One
+  small item fits the existing design; correlation rules, case management and threat-intel feeds stay out of scope.
   - **Security alert templates:** ready-made log-count rules for failed logins, privilege changes and repeated 401/403s,
     shipped like the built-in dashboard templates ([ADR-0088](../adr/0088-built-in-dashboard-templates.md)).
-  - **Enrichment actions in pipeline rules:** GeoIP and ASN lookup on an IP attribute at ingest, next to the existing
-    extract, redact and parse-JSON actions ([ADR-0033](../adr/0033-pipeline-rules-extraction-redaction.md),
-    [ADR-0070](../adr/0070-pipeline-rules-parse-json.md)). Needs a bundled or user-supplied database and a decision on
-    licensing.
 - **Grafana interoperability.** Today there is OTLP forwarding to a Grafana endpoint
   ([ADR-0155](../adr/0155-otlp-forwarding.md), with a Grafana Cloud preset and a test-connection button in
   [ADR-0249](../adr/0249-grafana-cloud-forwarding-preset-and-test-connection.md)), a read-only Prometheus API a Grafana data source can query

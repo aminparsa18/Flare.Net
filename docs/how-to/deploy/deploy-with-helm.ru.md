@@ -130,6 +130,8 @@ redis:
 - Держите `alertWorker.replicas` равным 1.
 - Каждый компонент принимает `resources`, `nodeSelector`, `tolerations` и
   `extraEnv` (любая настройка `Section__Key`, например лимиты `Query__*`).
+- `ingest` и `api` также принимают `extraVolumes` и `extraVolumeMounts` — для
+  файлов вроде [баз GeoIP](../data/manage-pipeline-rules.ru.md#добавление-страны-и-сети-по-ip-адресу).
 - Email-алерты: задайте `email.host`, `email.from` и т. д.; пароль — в
   `email.password` или в Secret, указанном в `email.existingSecret` (ключ
   `smtp-password`).

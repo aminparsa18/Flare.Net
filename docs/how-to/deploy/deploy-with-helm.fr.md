@@ -134,6 +134,8 @@ Les mots de passe sont insérés dans des chaînes de connexion : évitez-y le `
 - Gardez `alertWorker.replicas` à 1.
 - Chaque composant accepte `resources`, `nodeSelector`, `tolerations` et
   `extraEnv` (tout paramètre `Section__Key`, comme les plafonds `Query__*`).
+- `ingest` et `api` acceptent aussi `extraVolumes` et `extraVolumeMounts`, pour
+  des fichiers comme les [bases GeoIP](../data/manage-pipeline-rules.fr.md#ajouter-le-pays-et-le-réseau-à-partir-dune-adresse-ip).
 - Alertes e-mail : renseignez `email.host`, `email.from`, etc., avec le mot de
   passe dans `email.password` ou dans un Secret indiqué par `email.existingSecret`
   (clé `smtp-password`).

@@ -126,6 +126,8 @@ Passwords are placed into connection strings, so avoid `;` in them.
 - Keep `alertWorker.replicas` at 1.
 - Every component accepts `resources`, `nodeSelector`, `tolerations` and
   `extraEnv` (any `Section__Key` setting, such as `Query__*` caps).
+- `ingest` and `api` also accept `extraVolumes` and `extraVolumeMounts`, for
+  files such as [GeoIP databases](../data/manage-pipeline-rules.md#add-country-and-network-from-an-ip-address).
 - Email alerts: set `email.host`, `email.from` and so on, with the password in
   `email.password` or a Secret named by `email.existingSecret` (key
   `smtp-password`).

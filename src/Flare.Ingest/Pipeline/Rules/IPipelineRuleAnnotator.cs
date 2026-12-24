@@ -1,4 +1,5 @@
 using Flare.Ingest.Model;
+using Flare.ServiceDefaults.GeoIp;
 using Microsoft.Extensions.Options;
 
 namespace Flare.Ingest.Pipeline.Rules;
@@ -19,8 +20,14 @@ public interface IPipelineRuleAnnotator
 /// returns a <see cref="Task"/> for shape-parity with <c>ILogPatternAnnotator.AnnotateAsync</c>,
 /// which does need to await a shared-store round trip.
 /// </summary>
-public sealed class PipelineRuleAnnotator(IPipelineRuleCache ruleCache, IOptions<PipelineRuleOptions> options) : IPipelineRuleAnnotator
+public sealed class PipelineRuleAnnotator(
+    IPipelineRuleCache ruleCache,
+    IOptions<PipelineRuleOptions> options,
+    IGeoIpLookup? geoIp = null,
+    ILogger<PipelineRuleAnnotator>? logger = null) : IPipelineRuleAnnotator
 {
+    private bool _warnedNoGeoIpDatabase;
+
     public Task<IReadOnlyList<LogEvent>> AnnotateAsync(IReadOnlyList<LogEvent> events, CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled)
@@ -35,15 +42,34 @@ public sealed class PipelineRuleAnnotator(IPipelineRuleCache ruleCache, IOptions
             return Task.FromResult(events);
         }
 
+        WarnIfGeoIpCannotRun(rules);
+
         var result = new LogEvent[events.Count];
         for (var i = 0; i < events.Count; i++)
         {
             // Managed PII redaction runs before user rules so an extract rule can't copy a raw value into a new attribute.
             var logEvent = piiDetectors == PiiDetectors.None ? events[i] : RedactPii(events[i], piiDetectors);
-            result[i] = rules.Count == 0 ? logEvent : PipelineRuleExecutor.Apply(logEvent, rules);
+            result[i] = rules.Count == 0 ? logEvent : PipelineRuleExecutor.Apply(logEvent, rules, geoIp);
         }
 
         return Task.FromResult<IReadOnlyList<LogEvent>>(result);
+    }
+
+    /// <summary>A GeoIp action without a database is a silent no-op per event, so say it once per process.</summary>
+    private void WarnIfGeoIpCannotRun(IReadOnlyList<PipelineRule> rules)
+    {
+        if (_warnedNoGeoIpDatabase || geoIp is { Databases.Count: > 0 })
+        {
+            return;
+        }
+
+        if (rules.FirstOrDefault(r => r.Actions.Any(a => a.Kind == RuleActionKind.GeoIp)) is { } rule)
+        {
+            _warnedNoGeoIpDatabase = true;
+            logger?.LogWarning(
+                "Pipeline rule {RuleName} has a GeoIP action, but no GeoIP database is loaded, so it adds nothing. Set {LocationKey} or {AsnKey} to an .mmdb file.",
+                rule.Name, "GeoIp__LocationDatabase", "GeoIp__AsnDatabase");
+        }
     }
 
     private static LogEvent RedactPii(LogEvent logEvent, PiiDetectors detectors)

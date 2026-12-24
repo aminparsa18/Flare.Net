@@ -14,6 +14,9 @@ public enum RuleActionKind
 
     /// <summary>Parses a source field as a JSON object and flattens its keys into <c>LogAttributes</c>. See <see cref="PipelineRuleAction.ParseJson"/>.</summary>
     ParseJson,
+
+    /// <summary>Looks an IP address attribute up in the configured GeoIP files and adds location and network attributes. See <see cref="PipelineRuleAction.GeoIp"/>.</summary>
+    GeoIp,
 }
 
 /// <summary>
@@ -92,6 +95,25 @@ public sealed partial record ParseJsonAction
 }
 
 /// <summary>
+/// <see cref="RuleActionKind.GeoIp"/>'s config: read an IP address from <see cref="SourceAttributeKey"/> and add
+/// whichever of <c>geo.continent.code</c>, <c>geo.country.iso_code</c>, <c>geo.region.iso_code</c>,
+/// <c>geo.locality.name</c>, <c>as.number</c> and <c>as.organization.name</c> the configured files know. The address may
+/// carry a port, or be a comma-separated list (<c>X-Forwarded-For</c>), whose first entry is used. The source attribute
+/// is never changed; add a <see cref="RuleActionKind.RedactRegex"/> action after this one to drop the address. See
+/// docs-internal/adr/0293-pipeline-rules-geoip.md.
+/// </summary>
+[MemoryPackable]
+[GenerateTypeScript]
+public sealed partial record GeoIpAction
+{
+    /// <summary>Attribute key in the <c>Log</c> bag that holds the address, e.g. <c>client.address</c>. Required: a whole <c>Body</c> is never an address.</summary>
+    public required string SourceAttributeKey { get; init; }
+
+    /// <summary>Prepended verbatim to every added key, e.g. <c>client.</c> gives <c>client.geo.country.iso_code</c>. Null/empty = no prefix.</summary>
+    public string? KeyPrefix { get; init; }
+}
+
+/// <summary>
 /// One step of a <see cref="PipelineRule"/>'s ordered action list. One flat record with
 /// nullable kind-specific groups gated by <see cref="Kind"/>, same discriminator shape
 /// <see cref="AlertRule"/>'s <see cref="AlertConditionKind"/>/<see cref="AlertRule.MetricCondition"/>/
@@ -109,8 +131,11 @@ public sealed partial record PipelineRuleAction
     /// <summary>Set (non-null) only when <see cref="Kind"/> is <see cref="RuleActionKind.RedactRegex"/>; null/ignored otherwise.</summary>
     public RedactRegexAction? RedactRegex { get; init; }
 
-    /// <summary>Set (non-null) only when <see cref="Kind"/> is <see cref="RuleActionKind.ParseJson"/>; null/ignored otherwise. Last member so older MemoryPack payloads (3 members) still deserialize.</summary>
+    /// <summary>Set (non-null) only when <see cref="Kind"/> is <see cref="RuleActionKind.ParseJson"/>; null/ignored otherwise.</summary>
     public ParseJsonAction? ParseJson { get; init; }
+
+    /// <summary>Set (non-null) only when <see cref="Kind"/> is <see cref="RuleActionKind.GeoIp"/>; null/ignored otherwise. New groups go last, so MemoryPack payloads with fewer members still deserialize.</summary>
+    public GeoIpAction? GeoIp { get; init; }
 }
 
 /// <summary>
@@ -178,7 +203,8 @@ public sealed partial record PipelineRuleRequest
     /// group set, a syntactically valid <see cref="Regex"/> pattern (regex kinds), (for
     /// <see cref="RuleActionKind.ExtractRegex"/>) at least one named capture group - a
     /// pattern with only positional groups would silently extract nothing - and (for
-    /// <see cref="RuleActionKind.ParseJson"/>) in-range depth/key limits. Called from
+    /// <see cref="RuleActionKind.ParseJson"/>) in-range depth/key limits, or (for
+    /// <see cref="RuleActionKind.GeoIp"/>) a source attribute. Called from
     /// <c>PipelineRuleEndpoints</c>'s create/update handlers. Returns an error message, or
     /// null when this request is valid.
     /// </summary>
@@ -192,7 +218,7 @@ public sealed partial record PipelineRuleRequest
         for (var i = 0; i < Actions.Count; i++)
         {
             var action = Actions[i];
-            var groupsSet = (action.ExtractRegex is null ? 0 : 1) + (action.RedactRegex is null ? 0 : 1) + (action.ParseJson is null ? 0 : 1);
+            var groupsSet = (action.ExtractRegex is null ? 0 : 1) + (action.RedactRegex is null ? 0 : 1) + (action.ParseJson is null ? 0 : 1) + (action.GeoIp is null ? 0 : 1);
             if (action.Kind == RuleActionKind.ExtractRegex)
             {
                 if (action.ExtractRegex is null || groupsSet != 1)
@@ -239,6 +265,18 @@ public sealed partial record PipelineRuleRequest
                     return $"actions[{i}]: maxKeys must be between 1 and {ParseJsonAction.MaxKeysLimit}.";
                 }
             }
+            else if (action.Kind == RuleActionKind.GeoIp)
+            {
+                if (action.GeoIp is null || groupsSet != 1)
+                {
+                    return $"actions[{i}]: geoIp must be set (and every other action group unset) when kind is GeoIp.";
+                }
+
+                if (string.IsNullOrWhiteSpace(action.GeoIp.SourceAttributeKey))
+                {
+                    return $"actions[{i}]: sourceAttributeKey is required, e.g. client.address.";
+                }
+            }
         }
 
         return null;
@@ -274,7 +312,7 @@ public sealed partial record PipelineRuleListResponse
 /// <see cref="PipelineRulePreviewResult"/>'s remarks. <see cref="BeforeAttributes"/>/
 /// <see cref="AfterAttributes"/> carry only the <c>Log</c> attribute bag, the one
 /// <see cref="RuleActionKind.ExtractRegex"/>/<see cref="RuleActionKind.RedactRegex"/>/
-/// <see cref="RuleActionKind.ParseJson"/> can ever touch (see
+/// <see cref="RuleActionKind.ParseJson"/>/<see cref="RuleActionKind.GeoIp"/> can ever touch (see
 /// <c>ExtractRegexAction.SourceAttributeKey</c>'s doc comment) - Resource/
 /// Scope attributes are never mutated, so showing them here would only add noise.
 /// </summary>
@@ -321,6 +359,21 @@ public sealed partial record PipelineRulePreviewResult
     public required int ChangedCount { get; init; }
 
     public required IReadOnlyList<PipelineRulePreviewMatch> Matches { get; init; }
+}
+
+/// <summary>Response of <c>GET /api/pipeline-rules/geoip</c> (JSON only): the GeoIP files <c>Flare.Api</c> has loaded for previews. Empty when none is configured. Says nothing about <c>Flare.Ingest</c>, which has its own configuration.</summary>
+public sealed record GeoIpStatus
+{
+    public required IReadOnlyList<GeoIpDatabaseStatus> Databases { get; init; }
+}
+
+/// <summary>One loaded GeoIP file.</summary>
+public sealed record GeoIpDatabaseStatus
+{
+    /// <summary>The file's own type name, e.g. <c>GeoLite2-City</c>.</summary>
+    public required string Type { get; init; }
+
+    public required DateTimeOffset BuiltAt { get; init; }
 }
 
 /// <summary>

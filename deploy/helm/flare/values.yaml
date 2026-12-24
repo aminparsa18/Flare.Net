@@ -44,6 +44,8 @@ ingest:
   service:
     type: ClusterIP
   extraEnv: []
+  extraVolumes: []             # e.g. a PVC holding GeoIP .mmdb files
+  extraVolumeMounts: []
   nodeSelector: {}
   tolerations: []
 
@@ -51,6 +53,8 @@ api:
   replicas: 1
   resources: {}
   extraEnv: []                 # e.g. Query__* caps, Cors__AllowedOrigins__1
+  extraVolumes: []
+  extraVolumeMounts: []
   nodeSelector: {}
   tolerations: []
 

@@ -3,6 +3,7 @@ using Flare.Api.Auditing;
 using Flare.Api.Json;
 using Flare.Api.Model;
 using Flare.Api.Query;
+using Flare.ServiceDefaults.GeoIp;
 
 namespace Flare.Api.Endpoints;
 
@@ -37,6 +38,7 @@ public static class PipelineRuleEndpoints
         // draft-rule route below - same ordering reason AlertEndpoints' /test pair documents.
         endpoints.MapPost("/api/pipeline-rules/{id:guid}/preview", HandlePreviewSavedAsync);
         endpoints.MapPost("/api/pipeline-rules/preview", HandlePreviewDraftAsync);
+        endpoints.MapGet("/api/pipeline-rules/geoip", HandleGeoIpStatus);
         endpoints.MapPost("/api/pipeline-rules/pii-preview", HandlePiiPreviewAsync);
         endpoints.MapPost("/api/pipeline-rules/pii-scan", HandlePiiScanAsync);
         endpoints.MapPost("/api/pipeline-rules/pii-span-preview", HandlePiiSpanPreviewAsync);
@@ -112,7 +114,7 @@ public static class PipelineRuleEndpoints
         return deleted ? Results.NoContent() : Results.NotFound();
     }
 
-    private static async Task<IResult> HandlePreviewSavedAsync(Guid id, HttpContext http, IPipelineRuleQueryService rules, ILogQueryService logs, CancellationToken cancellationToken)
+    private static async Task<IResult> HandlePreviewSavedAsync(Guid id, HttpContext http, IPipelineRuleQueryService rules, ILogQueryService logs, IGeoIpLookup geoIp, CancellationToken cancellationToken)
     {
         var rule = await rules.GetAsync(id, cancellationToken);
         if (rule is null)
@@ -120,11 +122,11 @@ public static class PipelineRuleEndpoints
             return Results.NotFound();
         }
 
-        var result = await PreviewAsync(logs, rule.Condition, rule.Actions, cancellationToken);
+        var result = await PreviewAsync(logs, geoIp, rule.Condition, rule.Actions, cancellationToken);
         return ApiSerialization.Write(http, result, PipelineRulesJsonContext.Default.PipelineRulePreviewResult);
     }
 
-    private static async Task<IResult> HandlePreviewDraftAsync(HttpContext http, ILogQueryService logs, CancellationToken cancellationToken)
+    private static async Task<IResult> HandlePreviewDraftAsync(HttpContext http, ILogQueryService logs, IGeoIpLookup geoIp, CancellationToken cancellationToken)
     {
         var (request, error) = await ReadRequestAsync(http, cancellationToken);
         if (error is not null)
@@ -132,9 +134,14 @@ public static class PipelineRuleEndpoints
             return error;
         }
 
-        var result = await PreviewAsync(logs, request!.Condition, request.Actions ?? [], cancellationToken);
+        var result = await PreviewAsync(logs, geoIp, request!.Condition, request.Actions ?? [], cancellationToken);
         return ApiSerialization.Write(http, result, PipelineRulesJsonContext.Default.PipelineRulePreviewResult);
     }
+
+    /// <summary>Lets the rule form say why a GeoIp preview shows no change when no file is loaded here.</summary>
+    private static IResult HandleGeoIpStatus(IGeoIpLookup geoIp) => Results.Json(
+        new GeoIpStatus { Databases = [.. geoIp.Databases.Select(d => new GeoIpDatabaseStatus { Type = d.Type, BuiltAt = d.BuiltAt })] },
+        PipelineRulesJsonContext.Default.GeoIpStatus);
 
     /// <summary>
     /// Report-only scan (ADR-0199): over the <see cref="PiiPreviewSampleSize"/> most recent logs, counts per
@@ -356,7 +363,7 @@ public static class PipelineRuleEndpoints
     /// authored) still returns the sample with every <c>Changed</c> flag false, same
     /// leniency <c>AlertEndpoints.EvaluateAsync</c> extends to an incomplete draft.
     /// </summary>
-    private static async Task<PipelineRulePreviewResult> PreviewAsync(ILogQueryService logs, LogFilter condition, IReadOnlyList<PipelineRuleAction> actions, CancellationToken cancellationToken)
+    private static async Task<PipelineRulePreviewResult> PreviewAsync(ILogQueryService logs, IGeoIpLookup geoIp, LogFilter condition, IReadOnlyList<PipelineRuleAction> actions, CancellationToken cancellationToken)
     {
         var sample = await logs.SearchAsync(new LogSearchRequest { Filter = condition, PageSize = PreviewSampleSize }, cancellationToken);
 
@@ -364,7 +371,7 @@ public static class PipelineRuleEndpoints
         var changedCount = 0;
         foreach (var logEvent in sample.Events)
         {
-            var after = PipelineRuleActionExecutor.Apply(logEvent, actions);
+            var after = PipelineRuleActionExecutor.Apply(logEvent, actions, geoIp);
             var changed = after.Body != logEvent.Body || !AttributesEqual(logEvent.LogAttributes, after.LogAttributes);
             if (changed)
             {

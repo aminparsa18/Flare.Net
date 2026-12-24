@@ -67,6 +67,7 @@ public enum RuleActionKind
     ExtractRegex,
     RedactRegex,
     ParseJson,
+    GeoIp,
 }
 
 /// <summary>Mirrors <c>Flare.Api.Model.ExtractRegexAction</c>.</summary>
@@ -104,6 +105,14 @@ public sealed record ParseJsonAction
     public int? MaxKeys { get; init; }
 }
 
+/// <summary>Mirrors <c>Flare.Api.Model.GeoIpAction</c>.</summary>
+public sealed record GeoIpAction
+{
+    public string SourceAttributeKey { get; init; } = "";
+
+    public string? KeyPrefix { get; init; }
+}
+
 /// <summary>Mirrors <c>Flare.Api.Model.PipelineRuleAction</c>.</summary>
 public sealed record PipelineRuleAction
 {
@@ -114,6 +123,8 @@ public sealed record PipelineRuleAction
     public RedactRegexAction? RedactRegex { get; init; }
 
     public ParseJsonAction? ParseJson { get; init; }
+
+    public GeoIpAction? GeoIp { get; init; }
 }
 
 /// <summary>

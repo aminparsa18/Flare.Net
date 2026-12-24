@@ -18,6 +18,12 @@
          and pass their own DI-resolved client in, but the runner's signature still
          needs the type in scope to compile. -->
     <PackageReference Include="Aspire.ClickHouse.Driver" />
+    <!-- GeoIp/ - shared by Flare.Ingest (enrichment) and Flare.Api (rule preview), ADR-0293. -->
+    <PackageReference Include="MaxMind.Db" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Flare.Ingest.Tests" />
   </ItemGroup>
 
   <ItemGroup>

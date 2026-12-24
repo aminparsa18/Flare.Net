@@ -113,6 +113,8 @@ redis:
 - 保持 `alertWorker.replicas` 为 1。
 - 每个组件都支持 `resources`、`nodeSelector`、`tolerations` 和 `extraEnv`
   （任意 `Section__Key` 设置，例如 `Query__*` 上限）。
+- `ingest` 和 `api` 还支持 `extraVolumes` 和 `extraVolumeMounts`，用于挂载
+  [GeoIP 数据库](../data/manage-pipeline-rules.zh-CN.md#根据-ip-地址添加国家和网络信息)等文件。
 - 邮件告警：设置 `email.host`、`email.from` 等，密码放在 `email.password`，或放在
   `email.existingSecret` 指定的 Secret 中（键为 `smtp-password`）。
 

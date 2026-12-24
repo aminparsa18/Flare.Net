@@ -48,6 +48,27 @@ public class PipelineRuleRequestTests
     }
 
     [Theory]
+    [InlineData("client.address", null)]
+    [InlineData(" ", "sourceAttributeKey is required")]
+    public void Validate_GeoIp_RequiresASourceAttribute(string source, string? expected)
+    {
+        var error = RequestWith(new PipelineRuleAction { Kind = RuleActionKind.GeoIp, GeoIp = new GeoIpAction { SourceAttributeKey = source } }).Validate();
+
+        if (expected is null)
+        {
+            Assert.Null(error);
+        }
+        else
+        {
+            Assert.Contains(expected, error);
+        }
+    }
+
+    [Fact]
+    public void Validate_GeoIp_MissingGroup_IsRejected() =>
+        Assert.Contains("geoIp must be set", RequestWith(new PipelineRuleAction { Kind = RuleActionKind.GeoIp }).Validate());
+
+    [Theory]
     [InlineData(0, null, "maxDepth")]
     [InlineData(ParseJsonAction.MaxDepthLimit + 1, null, "maxDepth")]
     [InlineData(null, 0, "maxKeys")]

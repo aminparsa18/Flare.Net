@@ -202,19 +202,32 @@ image tag {{ $tag }} is older than 0.7.0, whose api image has no `migrate` comma
 {{- end -}}
 
 {{/* Sqlite identity: mount + same-node affinity (only needed for ReadWriteOnce). */}}
-{{- define "flare.identityMount" -}}
-{{- if eq .Values.identity.provider "Sqlite" }}
+{{- /* Identity volume (Sqlite only) plus the component's extraVolumeMounts/extraVolumes. */ -}}
+{{- define "flare.volumeMounts" -}}
+{{- $extra := (index .root.Values .component).extraVolumeMounts }}
+{{- if or (eq .root.Values.identity.provider "Sqlite") $extra }}
 volumeMounts:
+  {{- if eq .root.Values.identity.provider "Sqlite" }}
   - name: identity
     mountPath: /data/identity
+  {{- end }}
+  {{- with $extra }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
 {{- end }}
 {{- end -}}
-{{- define "flare.identityVolume" -}}
-{{- if eq .Values.identity.provider "Sqlite" }}
+{{- define "flare.volumes" -}}
+{{- $extra := (index .root.Values .component).extraVolumes }}
+{{- if or (eq .root.Values.identity.provider "Sqlite") $extra }}
 volumes:
+  {{- if eq .root.Values.identity.provider "Sqlite" }}
   - name: identity
     persistentVolumeClaim:
-      claimName: {{ include "flare.name" . }}-identity
+      claimName: {{ include "flare.name" .root }}-identity
+  {{- end }}
+  {{- with $extra }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
 {{- end }}
 {{- end -}}
 {{- define "flare.identityAffinity" -}}
