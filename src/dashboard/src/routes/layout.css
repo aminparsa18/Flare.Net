@@ -42,6 +42,16 @@
 	--chart-3: #1baf7a;
 	--chart-4: #eda100;
 	--chart-5: #e87ba4;
+	/* Country map panel's sequential ramp, fewest logs to most (ADR-0294): steps 250/350/450/
+	   550/650 of the dataviz skill's documented blue ramp. Validated as an ordinal ramp (monotone
+	   lightness, adjacent ΔL >= 0.06, lightest step 2.06:1 against the card). */
+	--map-1: #84b9f3;
+	--map-2: #519ced;
+	--map-3: #257de0;
+	--map-4: #1b64be;
+	--map-5: #0f4a96;
+	/* A country with no logs: neutral, clearly apart from both the card and --map-1. */
+	--map-empty: #e4e4e4;
 	--radius: 0.625rem;
 	--sidebar: oklch(0.985 0 0);
 	--sidebar-foreground: oklch(0.145 0 0);
@@ -98,6 +108,14 @@
 	--chart-3: #199e70;
 	--chart-4: #c98500;
 	--chart-5: #d55181;
+	/* Dark steps of the map ramp, the anchor flipped: steps 600/500/400/300/200, the fewest
+	   logs receding toward the card (lightest-end check: 2.56:1 against #171717). */
+	--map-1: #1757ac;
+	--map-2: #2370cd;
+	--map-3: #338ced;
+	--map-4: #6aabf1;
+	--map-5: #9dc8f7;
+	--map-empty: #2e2e2e;
 	--sidebar: oklch(0.205 0 0);
 	--sidebar-foreground: oklch(0.985 0 0);
 	--sidebar-primary: oklch(0.488 0.243 264.376);

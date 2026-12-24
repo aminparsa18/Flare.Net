@@ -319,7 +319,7 @@
 					<div class="flex flex-col gap-2 rounded-md border p-2">
 						<div class="flex items-center gap-2">
 							<Select.Root type="single" value={action.kind} onValueChange={(v) => v && (action.kind = v as RuleActionKind)}>
-								<Select.Trigger class="w-40">
+								<Select.Trigger class="min-w-40 shrink-0">
 									{kindLabel(action.kind)}
 								</Select.Trigger>
 								<Select.Content>

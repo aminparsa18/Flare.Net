@@ -103,6 +103,11 @@ IPinfo Lite，并查看其许可条款。
 3. 可选设置 **key prefix**：`client.` 会得到 `client.geo.country.iso_code`。
 4. 点击 **Create rule**。
 
+![针对 client.address 的 GeoIP 操作，预览显示每条抽样日志将获得的国家、地区和城市](../../screenshots/manage-pipeline-rules-4-ch.webp)
+
+要查看日志来自哪里，可将仪表板中的 Logs 面板显示为
+[国家地图](../dashboards/build-custom-dashboards.zh-CN.md#将-logs-面板显示为国家地图)。
+
 规则会添加文件中有数据的属性：
 `geo.continent.code`、`geo.country.iso_code`、`geo.region.iso_code`、
 `geo.locality.name`、`as.number`、`as.organization.name`。

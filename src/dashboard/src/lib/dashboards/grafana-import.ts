@@ -51,8 +51,8 @@ const METRICS_VISUALIZATIONS: Partial<Record<string, PanelVisualization>> = {
 	histogram: 'histogram',
 	heatmap: 'heatmap'
 };
-/** `table` is a guess, not a sure thing - Grafana table panels can be backed by any datasource, but in an observability dashboard they're most often a raw list of log rows, which is what Flare's own "Logs" panel shows. */
-const LOGS_TYPES = new Set(['logs', 'table']);
+/** `table` is a guess, not a sure thing - Grafana table panels can be backed by any datasource, but in an observability dashboard they're most often a raw list of log rows, which is what Flare's own "Logs" panel shows. `geomap` becomes a Logs panel drawn as a country map. */
+const LOGS_TYPES = new Set(['logs', 'table', 'geomap']);
 /** Only newer Grafana (Tempo's trace panel) has a dedicated type for this - most Grafana dashboards predate it and have no trace panel at all. */
 const TRACES_TYPES = new Set(['traces']);
 
@@ -197,7 +197,8 @@ export function parseGrafanaDashboard(parsed: unknown): GrafanaImportResult | nu
 			title: typeof raw.title === 'string' && raw.title.trim() ? raw.title : panelType,
 			layout: convertGridPos(raw.gridPos, panels),
 			query: panelType === 'Text' ? { markdown: typeof textOptions.content === 'string' ? textOptions.content : '' } : defaultQueryFor(panelType),
-			visualization: panelType === 'Metrics' && rawType ? METRICS_VISUALIZATIONS[rawType] : undefined
+			// A Geomap becomes a country map (ADR-0294) - the only map Flare has, and what a Flare export writes one as.
+			visualization: panelType === 'Metrics' && rawType ? METRICS_VISUALIZATIONS[rawType] : rawType === 'geomap' ? 'countryMap' : undefined
 		});
 	}
 

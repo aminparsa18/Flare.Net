@@ -21,6 +21,7 @@ import type { DashboardLayout, DashboardPanel, DashboardRow, DashboardVariable }
 import type { MetricNameInfo, MetricPointType } from '#lib/metrics-api.ts';
 import type { AttributeFilter, BodyJsonFilter } from '#lib/api.ts';
 import type { SpanAttributeFilter } from '#lib/traces-api.ts';
+import { parseCountryKey, parseLogsVisualization } from './country-map';
 import type { LogsSavedViewState } from '#lib/logs/state.svelte.ts';
 import type { TracesSavedViewState } from '#lib/traces/state.svelte.ts';
 import type { MetricsSavedViewState } from '#lib/metrics/state.svelte.ts';
@@ -621,6 +622,8 @@ function logsPanel(panel: DashboardPanel, ctx: Context, notes: PanelNotes): Json
 	if (q.postProcessFunctions?.length) notes.add('post-processing functions');
 	if (q.timeShiftSeconds) notes.add('the time-shift overlay');
 
+	if (parseLogsVisualization(panel.visualization) === 'countryMap') return countryMapPanel(panel, selector, ctx, notes);
+
 	// A Flare Logs panel is a volume chart, stacked by severity unless it groups by an attribute.
 	const groupBy = q.volumeGroupBy && q.volumeGroupBy.bag !== 'BodyJson' ? labelName(q.volumeGroupBy.key) : q.volumeGroupBy ? null : 'detected_level';
 	if (q.volumeGroupBy?.bag === 'BodyJson') notes.add('grouping by a JSON body field');
@@ -636,6 +639,59 @@ function logsPanel(panel: DashboardPanel, ctx: Context, notes: PanelNotes): Json
 			overrides: groupBy === 'detected_level' ? levelColorOverrides() : []
 		},
 		options: { legend: { showLegend: true, displayMode: 'list', placement: 'bottom', calcs: [] }, tooltip: { mode: 'multi', sort: 'desc' } }
+	};
+}
+
+/**
+ * A country map (ADR-0294) as a Grafana Geomap: one instant count per country over the
+ * dashboard range, placed by Grafana's own country lookup (ISO alpha-2 keys). Geomap has no
+ * built-in country shading, so countries become markers sized and colored by count - the
+ * closest built-in form. The "no country" count has no place on a map and is left out.
+ */
+function countryMapPanel(panel: DashboardPanel, selector: string, ctx: Context, notes: PanelNotes): Json {
+	const label = labelName(parseCountryKey(panel.countryKey));
+	notes.approximate('countries are drawn as sized markers rather than shaded');
+	notes.add('the count of logs with no country');
+	return {
+		type: 'geomap',
+		datasource: ds(ctx, 'loki'),
+		targets: [
+			{
+				refId: 'A',
+				datasource: ds(ctx, 'loki'),
+				expr: `sum by (${label}) (count_over_time(${selector} [$__range]))`,
+				legendFormat: `{{${label}}}`,
+				queryType: 'instant'
+			}
+		],
+		// Each country comes back as its own series; one table row per country is what Geomap reads.
+		transformations: [{ id: 'labelsToFields', options: {} }, { id: 'merge', options: {} }],
+		fieldConfig: {
+			defaults: { color: { mode: 'continuous-BlPu' }, thresholds: { mode: 'absolute', steps: [{ color: 'blue', value: null }] } },
+			overrides: []
+		},
+		options: {
+			view: { id: 'zero', lat: 0, lon: 0, zoom: 1 },
+			controls: { showZoom: true, mouseWheelZoom: false },
+			basemap: { type: 'default', name: 'Basemap' },
+			layers: [
+				{
+					type: 'markers',
+					name: 'Logs',
+					config: {
+						showLegend: true,
+						style: {
+							size: { field: 'Value', min: 3, max: 20, fixed: 5 },
+							color: { field: 'Value', fixed: 'blue' },
+							opacity: 0.7
+						}
+					},
+					location: { mode: 'lookup', lookup: label, gazetteer: 'public/gazetteer/countries.json' },
+					tooltip: true
+				}
+			],
+			tooltip: { mode: 'details' }
+		}
 	};
 }
 

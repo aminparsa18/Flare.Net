@@ -21,6 +21,14 @@ npm run check
 
 `npm run check` runs `svelte-check` on [tsrs](https://github.com/oxc-project/tsrs), a Rust port of the TypeScript 7 compiler, not on Microsoft's TypeScript. `package.json` installs it under the `typescript` name (`"typescript": "npm:tsrs@^7.1.0"`, plus an `overrides` entry that points every package's `typescript` at it). svelte-check uses whatever `typescript` resolves to when it is 7.1 or newer, so it needs no extra flag. Because of the alias, svelte-check's first line says `(typescript)` either way. To see which compiler is installed, run `node -p "require('typescript/package.json').name"`, which prints `tsrs`. There is no `tsc` command: for a bare compiler run use `npx tsrs --noEmit --runExternalCode -p tsconfig.json`, because `npx tsc` would download an unrelated npm package named `tsc`. The bare run also reports two errors in `.svelte` files under `node_modules` (in `@lucide/svelte` and `bits-ui`); Microsoft's TypeScript reports the same two, and `svelte-check` filters them out. To go back, set `typescript` to `^7.1.2` and remove the override. Measurements and the reasoning are in [docs-internal/investigations/tsrs-dashboard-type-checking.md](../../docs-internal/investigations/tsrs-dashboard-type-checking.md).
 
+## Unit tests
+
+```sh
+npm run test:unit
+```
+
+Runs every `src/**/*.test.ts` with Node's built-in `node:test`, through the `tsx` already used for benchmarks, so there's no test framework dependency. Only pure modules are tested this way (no Svelte components, no `.svelte.ts` runes at runtime, no paraglide messages): today the country map's logic and the Grafana export/import of a map panel (ADR-0294). To run one file: `npx tsx --test src/lib/dashboards/country-map.test.ts`.
+
 ## Building
 
 ```sh

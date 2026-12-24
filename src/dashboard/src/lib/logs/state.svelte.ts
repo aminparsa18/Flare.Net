@@ -251,6 +251,66 @@ export interface LogsSavedViewState {
 	bucketWidthSeconds?: number | null;
 }
 
+/**
+ * A saved view's `state` payload (untrusted - it came back through a `JsonElement`, so
+ * defensively narrowed) as a full `LogsFilterState`. Pure, so a dashboard panel that only
+ * needs the filter (the country map) can build one without a `LogsExplorerState` and the
+ * search it runs on every filter change.
+ */
+export function filterStateFromSavedView(state: unknown): LogsFilterState {
+	const s = (state ?? {}) as Partial<LogsSavedViewState>;
+	return {
+		timeRangePreset: s.timeRangePreset ?? '1h',
+		customRange: s.customRange ? { from: new Date(s.customRange.from), to: new Date(s.customRange.to) } : null,
+		services: s.services ?? [],
+		scopeNames: s.scopeNames ?? [],
+		traceSpan: s.traceSpan ? { ...emptyTraceSpanFilter(), ...s.traceSpan } : emptyTraceSpanFilter(),
+		severityNumbers: s.severityNumbers ?? [],
+		search: s.search ?? '',
+		searchAllFields: s.searchAllFields ?? false,
+		patternId: '', // never part of a saved view - see LogsFilterState.patternId's remarks
+		traceId: s.traceId ?? '', // only ever set by deep links, see LogsSavedViewState.traceId
+		attribute: null, // never part of a saved view - see LogsFilterState.attribute's own remarks
+		attributeFilters: s.attributeFilters ?? [],
+		bodyJsonFilters: s.bodyJsonFilters ?? [],
+		postProcessFunctions: s.postProcessFunctions ?? [],
+		timeShiftSeconds: s.timeShiftSeconds ?? null,
+		maxLinesPerRow: normalizeMaxLinesPerRow(s.maxLinesPerRow),
+		showTimestampColumn: s.showTimestampColumn !== false,
+		showBodyColumn: s.showBodyColumn !== false,
+		bodyColumns: normalizeBodyColumns(s.bodyColumns),
+		volumeGroupBy: normalizeVolumeGroupBy(s.volumeGroupBy),
+		bucketWidthSeconds: normalizeBucketWidthSeconds(s.bucketWidthSeconds)
+	};
+}
+
+/** The wire `LogFilter` for `f` over `range` - see `LogsExplorerState.buildFilter`. */
+export function buildLogFilter(f: LogsFilterState, range: ResolvedTimeRange | null, attributeFiltersOverride?: AttributeFilter[]): LogFilter {
+	const filter: LogFilter = {};
+	if (range) {
+		filter.from = range.from;
+		filter.to = range.to;
+	}
+	if (f.services.length) filter.services = [...f.services];
+	if (f.scopeNames.length) filter.scopeNames = [...f.scopeNames];
+	if (isTraceSpanFilterActive(f.traceSpan)) filter.traceSpanFilter = toTraceSpanFilter(f.traceSpan);
+	if (f.severityNumbers.length) filter.severityNumbers = [...f.severityNumbers];
+	if (f.search.trim()) {
+		filter.search = f.search.trim();
+		if (f.searchAllFields) filter.searchAllFields = true;
+	}
+	if (f.patternId) filter.patternId = f.patternId;
+	if (f.traceId) filter.traceId = f.traceId;
+	// The deep-link `attribute` (if any) always leads, followed by the user-built
+	// `attributeFilters` - order doesn't affect matching (every entry is ANDed - see
+	// LogFilterSqlBuilder.Build/LogFilterMatcher.Matches), it's just a stable order for
+	// the resulting parameter names.
+	const attributes = [...(f.attribute ? [f.attribute] : []), ...(attributeFiltersOverride ?? f.attributeFilters)];
+	if (attributes.length) filter.attributes = attributes;
+	if (f.bodyJsonFilters.length) filter.bodyJsonFilters = [...f.bodyJsonFilters];
+	return filter;
+}
+
 export class LogsExplorerState {
 	filter = $state<LogsFilterState>({
 		timeRangePreset: regional.defaultRanges.logs,
@@ -433,29 +493,7 @@ export class LogsExplorerState {
 	 * the incident this comment documents).
 	 */
 	buildFilter(range: ResolvedTimeRange | null, attributeFiltersOverride?: AttributeFilter[]): LogFilter {
-		const filter: LogFilter = {};
-		if (range) {
-			filter.from = range.from;
-			filter.to = range.to;
-		}
-		if (this.filter.services.length) filter.services = [...this.filter.services];
-		if (this.filter.scopeNames.length) filter.scopeNames = [...this.filter.scopeNames];
-		if (isTraceSpanFilterActive(this.filter.traceSpan)) filter.traceSpanFilter = toTraceSpanFilter(this.filter.traceSpan);
-		if (this.filter.severityNumbers.length) filter.severityNumbers = [...this.filter.severityNumbers];
-		if (this.filter.search.trim()) {
-			filter.search = this.filter.search.trim();
-			if (this.filter.searchAllFields) filter.searchAllFields = true;
-		}
-		if (this.filter.patternId) filter.patternId = this.filter.patternId;
-		if (this.filter.traceId) filter.traceId = this.filter.traceId;
-		// The deep-link `attribute` (if any) always leads, followed by the user-built
-		// `attributeFilters` - order doesn't affect matching (every entry is ANDed - see
-		// LogFilterSqlBuilder.Build/LogFilterMatcher.Matches), it's just a stable order for
-		// the resulting parameter names.
-		const attributes = [...(this.filter.attribute ? [this.filter.attribute] : []), ...(attributeFiltersOverride ?? this.filter.attributeFilters)];
-		if (attributes.length) filter.attributes = attributes;
-		if (this.filter.bodyJsonFilters.length) filter.bodyJsonFilters = [...this.filter.bodyJsonFilters];
-		return filter;
+		return buildLogFilter(this.filter, range, attributeFiltersOverride);
 	}
 
 	#resolvedRange(): ResolvedTimeRange | null {
@@ -930,32 +968,9 @@ export class LogsExplorerState {
 	 * change re-runs the query" stays defined in exactly one place.
 	 */
 	applySavedViewState(state: unknown): void {
-		const s = (state ?? {}) as Partial<LogsSavedViewState>;
 		this.live = false;
 		this.selectedBucketRange = null;
-		this.filter = {
-			timeRangePreset: s.timeRangePreset ?? '1h',
-			customRange: s.customRange ? { from: new Date(s.customRange.from), to: new Date(s.customRange.to) } : null,
-			services: s.services ?? [],
-			scopeNames: s.scopeNames ?? [],
-			traceSpan: s.traceSpan ? { ...emptyTraceSpanFilter(), ...s.traceSpan } : emptyTraceSpanFilter(),
-			severityNumbers: s.severityNumbers ?? [],
-			search: s.search ?? '',
-			searchAllFields: s.searchAllFields ?? false,
-			patternId: '', // never part of a saved view - see LogsFilterState.patternId's remarks
-			traceId: s.traceId ?? '', // only ever set by deep links, see LogsSavedViewState.traceId
-			attribute: null, // never part of a saved view - see LogsFilterState.attribute's own remarks
-			attributeFilters: s.attributeFilters ?? [],
-			bodyJsonFilters: s.bodyJsonFilters ?? [],
-			postProcessFunctions: s.postProcessFunctions ?? [],
-			timeShiftSeconds: s.timeShiftSeconds ?? null,
-			maxLinesPerRow: normalizeMaxLinesPerRow(s.maxLinesPerRow),
-			showTimestampColumn: s.showTimestampColumn !== false,
-			showBodyColumn: s.showBodyColumn !== false,
-			bodyColumns: normalizeBodyColumns(s.bodyColumns),
-			volumeGroupBy: normalizeVolumeGroupBy(s.volumeGroupBy),
-			bucketWidthSeconds: normalizeBucketWidthSeconds(s.bucketWidthSeconds)
-		};
+		this.filter = filterStateFromSavedView(state);
 		this.patternFilterLabel = null;
 		this.applyFilterChange();
 	}

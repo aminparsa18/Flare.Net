@@ -28,6 +28,7 @@ public class GrafanaDashboardExportQueryTests
     [InlineData("""sum by (detected_level) (count_over_time({service_name=~"shop|api", service_name=~"(shop|api)", detected_level=~"error|fatal", k8s_pod_name=~"a|b\\.c"} |~ "(?i)time\"out" | json | user_id="42" | http_status_code >= 500 [1m]))""")]
     [InlineData("""sum(count_over_time({service_name=~".+"} [1m]))""")]
     [InlineData("""sum by (http_route) (count_over_time({service_name=~".+", scope_name=~"Microsoft\\.AspNetCore.*", trace_id="abc", http_route=~".+", env=""} [1m]))""")]
+    [InlineData("""sum by (client_geo_country_iso_code) (count_over_time({service_name="shop"} [1h]))""")]
     public void LogQl_ParsesExportedQuery(string query) => Assert.NotNull(LokiQlParser.Parse(query));
 
     [Theory]

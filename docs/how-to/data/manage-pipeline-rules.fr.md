@@ -134,6 +134,11 @@ Lite ou IPinfo Lite, et vérifiez ses conditions de licence.
    `client.geo.country.iso_code`.
 4. Cliquez sur **Create rule**.
 
+![Une action GeoIP sur client.address, avec l'aperçu montrant le pays, la région et la ville que recevrait chaque log échantillonné](../../screenshots/manage-pipeline-rules-4-en.webp)
+
+Pour voir d'où viennent vos logs, affichez un panneau Logs de tableau de bord
+sous forme de [carte des pays](../dashboards/build-custom-dashboards.fr.md#afficher-un-panneau-logs-sous-forme-de-carte-des-pays).
+
 La règle ajoute les attributs pour lesquels vos fichiers ont des données :
 `geo.continent.code`, `geo.country.iso_code`, `geo.region.iso_code`,
 `geo.locality.name`, `as.number`, `as.organization.name`.

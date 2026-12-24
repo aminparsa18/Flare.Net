@@ -398,6 +398,7 @@
 		onSetYAxisBounds={(id, min, max, scale) => viewer.setPanelYAxisBounds(id, min, max, scale)}
 		onSetThresholds={(id, thresholds) => viewer.setPanelThresholds(id, thresholds)}
 		onSetVisualization={(id, visualization, reducer) => viewer.setPanelVisualization(id, visualization, reducer)}
+		onSetLogsVisualization={(id, visualization, countryKey) => viewer.setLogsPanelVisualization(id, visualization, countryKey)}
 		onSetStacking={(id, stacking) => viewer.setPanelStacking(id, stacking)}
 		onSetColumnUnits={(id, columnUnits) => viewer.setPanelColumnUnits(id, columnUnits)}
 		onSetDecimals={(id, decimals) => viewer.setPanelDecimals(id, decimals)}

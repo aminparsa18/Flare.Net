@@ -59,8 +59,14 @@ public static class LogAttributeValuesQueryBuilder
             default:
                 var column = LogFilterSqlBuilder.ColumnFor(request.Bag);
                 filterSql.Parameters.AddParameter("valuesKey", request.Key);
+                // A missing key reads as '' (ClickHouse's map-subscript default), so dropping the
+                // mapContains guard is all IncludeMissing needs - those events group under ''.
                 valueSql = $"{column}[{{valuesKey:String}}]";
-                whereClauses.Add($"mapContains({column}, {{valuesKey:String}})");
+                if (!request.IncludeMissing)
+                {
+                    whereClauses.Add($"mapContains({column}, {{valuesKey:String}})");
+                }
+
                 break;
         }
 

@@ -481,6 +481,8 @@ export interface LogAttributeValuesRequest {
 	limit?: number;
 	/** Defaults to `'Attribute'` (bag + key). `'Service'`/`'Severity'` enumerate those built-in columns instead - the facet sidebar's sections; Severity values are SeverityNumber decimal strings. */
 	field?: LogValuesField;
+	/** Also count events without the key, under `value: ''` - the country map's "no country" row (ADR-0294). */
+	includeMissing?: boolean;
 }
 
 export interface LogAttributeValueInfo {
@@ -503,6 +505,7 @@ export async function getLogAttributeValues(
 	dto.prefix = request.prefix ?? null;
 	dto.limit = request.limit ?? 25;
 	dto.field = logValuesFieldFromString(request.field ?? 'Attribute');
+	dto.includeMissing = request.includeMissing ?? false;
 	const res = await apiFetch(`${API_BASE_URL}/api/logs/attribute-values`, {
 		method: 'POST',
 		headers: memoryPackRequestHeaders(),
