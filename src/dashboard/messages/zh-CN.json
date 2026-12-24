@@ -4213,5 +4213,14 @@
 	"settingsExplorer_toursHeading": "页面导览",
 	"settingsExplorer_toursDescription": "逐步了解页面上的各项控件。首次访问页面时导览会自动打开，你也可以随时在这里重新查看。",
 	"settingsExplorer_toursReplay": "重新查看",
-	"settingsExplorer_toursReplayInPage": "打开后在 ⋯ 菜单中选择“浏览本页导览”"
+	"settingsExplorer_toursReplayInPage": "打开后在 ⋯ 菜单中选择“浏览本页导览”",
+	"userDefaults_heading": "用户默认设置",
+	"userDefaults_title": "用户默认设置 · 设置",
+	"userDefaults_intro": "为尚未保存个人偏好的用户设置初始主题、布局和时区。已保存偏好的用户不受影响。",
+	"userDefaults_builtIn": "内置默认值（{value}）",
+	"userDefaults_browserZone": "浏览器时区",
+	"userDefaults_save": "保存",
+	"userDefaults_clear": "全部清除",
+	"userDefaults_updatedBy": "{user} 更新于 {time}",
+	"userDefaults_updated": "更新于 {time}"
 }

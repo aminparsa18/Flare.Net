@@ -4213,5 +4213,14 @@
 	"settingsExplorer_toursHeading": "Интерактивные обзоры",
 	"settingsExplorer_toursDescription": "Пошаговое знакомство с элементами страницы. Каждый обзор открывается сам при первом посещении страницы; здесь его можно пройти снова в любой момент.",
 	"settingsExplorer_toursReplay": "Пройти снова",
-	"settingsExplorer_toursReplayInPage": "Откройте её и выберите ⋯ > «Обзор этой страницы»"
+	"settingsExplorer_toursReplayInPage": "Откройте её и выберите ⋯ > «Обзор этой страницы»",
+	"userDefaults_heading": "Настройки по умолчанию",
+	"userDefaults_title": "Настройки по умолчанию · Настройки",
+	"userDefaults_intro": "Начальные тема, макет и часовой пояс для пользователей, которые ещё не сохранили свои настройки. У остальных ничего не изменится.",
+	"userDefaults_builtIn": "Встроенное значение ({value})",
+	"userDefaults_browserZone": "Часовой пояс браузера",
+	"userDefaults_save": "Сохранить",
+	"userDefaults_clear": "Очистить все",
+	"userDefaults_updatedBy": "Обновлено {time}, {user}",
+	"userDefaults_updated": "Обновлено {time}"
 }

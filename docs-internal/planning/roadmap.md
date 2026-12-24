@@ -34,18 +34,6 @@ folders are where "what happened and why" actually lives.
   from processes that publish it in the OTEP 4947 thread-local (`otel_thread_ctx_v1`), and OpenTelemetry .NET doesn't
   publish it yet ([opentelemetry-dotnet#7404](https://github.com/open-telemetry/opentelemetry-dotnet/issues/7404),
   unassigned; still absent in 1.22.0). Re-check on each SDK release.
-- **User settings page (`/settings`), starting with Appearance & layout.**
-  The dashboard has outgrown the user-menu dropdown as the home for
-  preferences: theme, language and display time zone live in
-  `NavUserMenu.svelte`, and the rest are scattered across per-feature
-  `localStorage` keys with no UI to see or reset them (pinned log
-  attributes, facet sidebar prefs, logs column visibility and lines per
-  row, home-dashboard choice, last-used saved views, recent searches and
-  custom ranges, update-notice dismissal). Build a sectioned settings
-  route (left rail of sections, deep-linkable `/settings/<section>`) and
-  move the dropdown's controls there, leaving the dropdown as a shortcut.
-  Not started. Remaining: instance defaults an admin can set for new users
-  (theme, layout, time zone).
 - **.NET MAUI / mobile SDK (later).** `Flare.Maui` (ADR-0166, `src/Flare.Maui`) ships the
   `UseFlare()` core: OTLP/HTTP export, disk retry, device/session attributes, `HttpClient`
   and Shell navigation spans, unhandled-exception capture. Remaining for it: Windows. Native crashes found on the next launch (Android `ApplicationExitInfo`, iOS MetricKit,

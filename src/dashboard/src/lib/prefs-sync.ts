@@ -19,6 +19,8 @@ export interface PrefsSync {
 	schedulePush(snapshot: () => unknown): void;
 	/** Immediate PUT; resolves when the request settles (never rejects). */
 	pushNow(snapshot: unknown): Promise<void>;
+	/** Deletes the stored document, dropping any push still waiting; best-effort. */
+	clear(): Promise<void>;
 }
 
 export function createPrefsSync(key: string): PrefsSync {
@@ -53,6 +55,15 @@ export function createPrefsSync(key: string): PrefsSync {
 			clearTimeout(timer);
 			timer = setTimeout(() => void pushNow(snapshot()), PUSH_DELAY_MS);
 		},
-		pushNow
+		pushNow,
+		async clear() {
+			clearTimeout(timer);
+			if (readOnly) return;
+			try {
+				await apiFetch(url, { method: 'DELETE' });
+			} catch {
+				// Best-effort; the stored document stays and wins on the next load.
+			}
+		}
 	};
 }

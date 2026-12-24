@@ -12,7 +12,9 @@ const STORAGE_KEY = 'flare.display.timeZone';
 /** 'local' follows the browser's zone (even if the OS zone later changes); anything else is an IANA name, 'UTC' included. */
 export type DisplayTimeZone = 'local' | (string & {});
 
-function isValidZone(zone: string): boolean {
+/** True for 'local' and any zone this browser's tz data knows. */
+export function isValidZone(zone: string): boolean {
+	if (zone === 'local') return true;
 	try {
 		new Intl.DateTimeFormat('en-US', { timeZone: zone });
 		return true;
@@ -27,7 +29,7 @@ function load(): DisplayTimeZone {
 		const raw = localStorage.getItem(STORAGE_KEY);
 		// An unknown zone (typo'd by hand, or dropped from a newer tzdata) would make every
 		// Intl call below throw - fall back to the browser zone instead.
-		return raw && (raw === 'local' || isValidZone(raw)) ? raw : 'local';
+		return raw && isValidZone(raw) ? raw : 'local';
 	} catch {
 		return 'local'; // storage disabled
 	}
@@ -50,7 +52,7 @@ class DisplayTimeZoneSetting {
 	}
 
 	set(zone: DisplayTimeZone, options: { silent?: boolean } = {}): void {
-		if (zone !== 'local' && !isValidZone(zone)) return;
+		if (!isValidZone(zone)) return;
 		this.zone = zone;
 		if (!options.silent) this.onChange?.();
 		if (!browser) return;

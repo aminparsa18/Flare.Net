@@ -4213,5 +4213,14 @@
 	"settingsExplorer_toursHeading": "Guided tours",
 	"settingsExplorer_toursDescription": "Walk through a page's controls step by step. Each tour opens on its own the first time you visit the page; replay it here any time.",
 	"settingsExplorer_toursReplay": "Replay",
-	"settingsExplorer_toursReplayInPage": "Open one, then use ⋯ > Take a tour of this page"
+	"settingsExplorer_toursReplayInPage": "Open one, then use ⋯ > Take a tour of this page",
+	"userDefaults_heading": "User defaults",
+	"userDefaults_title": "User defaults · Settings",
+	"userDefaults_intro": "Starting theme, layout and time zone for users who haven't saved their own preferences. Users with saved preferences keep them.",
+	"userDefaults_builtIn": "Built-in ({value})",
+	"userDefaults_browserZone": "Browser's time zone",
+	"userDefaults_save": "Save",
+	"userDefaults_clear": "Clear all",
+	"userDefaults_updatedBy": "Updated {time} by {user}",
+	"userDefaults_updated": "Updated {time}"
 }

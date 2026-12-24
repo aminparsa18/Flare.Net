@@ -53,6 +53,7 @@
 
 - [Configure authentication](how-to/admin/configure-authentication.zh-CN.md)
 - [使用项目组织团队](how-to/admin/organize-teams-with-projects.zh-CN.md)
+- [为新用户设置默认偏好](how-to/admin/set-default-user-preferences.zh-CN.md)
 - [使用 ClickHouse 服务用户](how-to/admin/use-clickhouse-service-users.zh-CN.md)
 
 *为应用接入遥测（.NET、浏览器、.NET MAUI）*

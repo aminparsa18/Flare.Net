@@ -7,4 +7,6 @@ namespace Flare.Api.Json;
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(PiiRedactionSetting))]
 [JsonSerializable(typeof(PiiRedactionSettingRequest))]
+[JsonSerializable(typeof(UiDefaultsSetting))]
+[JsonSerializable(typeof(UiDefaultsRequest))]
 public sealed partial class RuntimeSettingsJsonContext : JsonSerializerContext;

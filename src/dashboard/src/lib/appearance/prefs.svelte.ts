@@ -9,6 +9,7 @@
 import { browser } from '$app/env';
 import { setMode } from 'mode-watcher';
 import { createPrefsSync } from '#lib/prefs-sync.ts';
+import { fetchInstanceDefaults, loadBase, saveBase, type UiDefaults } from '#lib/instance-defaults.ts';
 
 export const STORAGE_KEY = 'flare.appearance';
 
@@ -73,6 +74,12 @@ function parse(s: Partial<Record<keyof AppearancePrefs, unknown>>): AppearancePr
 	};
 }
 
+/** The built-in defaults with the instance's own on top (ADR-0291). */
+function withInstance(base: UiDefaults): AppearancePrefs {
+	const { theme, navLayout, density, contentWidth } = base;
+	return parse({ theme, navLayout, density, contentWidth });
+}
+
 function load(): AppearancePrefs {
 	if (!browser) return { ...DEFAULTS };
 	try {
@@ -98,6 +105,9 @@ class AppearanceSettings {
 	sidebarHoverExpand = $state(DEFAULTS.sidebarHoverExpand);
 	theme = $state<Theme>(DEFAULTS.theme);
 
+	/** Instance defaults this browser last applied; see #lib/instance-defaults.ts. */
+	#base = $state.raw<UiDefaults>(loadBase('appearance'));
+	#defaults = $derived(withInstance(this.#base));
 	#synced = false;
 	#themeObserved = false;
 
@@ -106,7 +116,7 @@ class AppearanceSettings {
 	}
 
 	get isDefault(): boolean {
-		return (Object.keys(DEFAULTS) as (keyof AppearancePrefs)[]).every((k) => this[k] === DEFAULTS[k]);
+		return (Object.keys(DEFAULTS) as (keyof AppearancePrefs)[]).every((k) => this[k] === this.#defaults[k]);
 	}
 
 	set<K extends keyof AppearancePrefs>(key: K, value: AppearancePrefs[K]): void {
@@ -114,24 +124,38 @@ class AppearanceSettings {
 		this.#persist();
 	}
 
+	/** Back to the defaults; the server copy is deleted, so later changes to the instance defaults apply too. */
 	reset(): void {
-		this.#assign(DEFAULTS);
+		this.#assign(this.#defaults);
 		setMode(this.theme);
-		this.#persist();
+		this.#persist(false);
+		void sync.clear();
 	}
 
 	/**
 	 * Pulls the user's server-side prefs (ADR-0110) once per page load. The server copy wins when
-	 * it exists; when it doesn't, this browser's current prefs seed it so existing settings
-	 * migrate instead of being lost. Best-effort: a failure just leaves local prefs in place.
+	 * it exists; when it doesn't, customized prefs in this browser seed it so existing settings
+	 * migrate instead of being lost, and an untouched browser takes the instance defaults (ADR-0291)
+	 * without uploading them. Best-effort: a failure just leaves local prefs in place.
 	 */
 	async syncFromServer(): Promise<void> {
 		if (!browser || this.#synced) return;
 		this.#synced = true;
-		const doc = await sync.pull();
+		const [doc, instance] = await Promise.all([sync.pull(), fetchInstanceDefaults()]);
 		if (doc === undefined) return; // offline / older server - local prefs stay authoritative
+		const untouched = this.isDefault; // against the previous base, so before it is replaced
+		if (instance) {
+			this.#base = instance;
+			saveBase('appearance', instance);
+		}
 		if (doc === null) {
-			if (!this.isDefault) this.#push();
+			if (!untouched) {
+				this.#push();
+				return;
+			}
+			this.#assign(this.#defaults);
+			this.#persist(false);
+			setMode(this.theme);
 			return;
 		}
 		const keepTheme = this.theme;
