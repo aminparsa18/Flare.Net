@@ -3,6 +3,8 @@
 // the rest of this app; the two pages have no shared fields worth forcing together.
 
 import { getTrace, getTraceChildren, type SpanDto, type TraceDto } from '#lib/traces-api.ts';
+import { getProfiledSpans, type ProfiledSpan } from '#lib/profiles-api.ts';
+import { primaryProfiles } from '#lib/profiles/span-link.ts';
 import { buildSpanTree, spanMatchesSearch } from '#lib/traces/span-tree.ts';
 import { COLOR_BY_SERVICE, colorByOptions, colorValue, computeColorGroups, type ColorBy } from '#lib/traces/span-colors.ts';
 
@@ -66,6 +68,9 @@ export class TraceDetailState {
 		return this.#colorByValue.get(colorValue(span, this.effectiveColorBy)) ?? null;
 	}
 
+	/** Spans with continuous-profiling samples, and the series their profile link opens. Empty until known. */
+	profiles = $state.raw<Map<string, ProfiledSpan>>(new Map());
+
 	#loadAbort: AbortController | null = null;
 
 	/**
@@ -82,6 +87,7 @@ export class TraceDetailState {
 		this.loading = true;
 		this.notFound = false;
 		this.error = null;
+		this.profiles = new Map();
 		try {
 			const result = await getTrace(traceId, abort.signal);
 			if (abort.signal.aborted) return;
@@ -92,12 +98,30 @@ export class TraceDetailState {
 				this.partialSpanIds = new Set(result.partialSpanIds);
 				this.loadingChildIds = new Set();
 				if (initialSpanId && result.spans.some((s) => s.spanId === initialSpanId)) this.selectedSpanId = initialSpanId;
+				void this.#loadProfiles(result, abort.signal);
 			}
 		} catch (err) {
 			if (abort.signal.aborted) return;
 			this.error = err instanceof Error ? err.message : String(err);
 		} finally {
 			if (!abort.signal.aborted) this.loading = false;
+		}
+	}
+
+	/** Best effort, after the trace is on screen: a failure only leaves out the profile links. */
+	async #loadProfiles(trace: TraceDto, signal: AbortSignal): Promise<void> {
+		if (trace.spans.length === 0) return;
+		let from = Infinity;
+		let to = -Infinity;
+		for (const s of trace.spans) {
+			from = Math.min(from, new Date(s.startTime).getTime());
+			to = Math.max(to, new Date(s.endTime).getTime());
+		}
+		try {
+			const rows = await getProfiledSpans(trace.traceId, from, to, signal);
+			if (!signal.aborted) this.profiles = primaryProfiles(rows);
+		} catch (err) {
+			if (!signal.aborted) console.error('Failed to load profiled spans', err);
 		}
 	}
 

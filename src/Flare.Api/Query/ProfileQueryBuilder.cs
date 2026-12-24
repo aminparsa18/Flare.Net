@@ -27,6 +27,17 @@ public static class ProfileQueryBuilder
     /// <summary>Row cap for the types listing.</summary>
     public const int MaxTypes = 500;
 
+    /// <summary>Row cap for the profiled-spans lookup; spans with the most samples are kept.</summary>
+    public const int MaxProfiledSpans = 10_000;
+
+    /// <summary>
+    /// Added to both ends of a trace's range when looking up its samples. A sample without its own
+    /// timestamp is stored at its profile's start, before the span; and a large trace is loaded
+    /// partially, so the range the client knows can fall short. The range only prunes partitions
+    /// and granules - the trace id decides what matches.
+    /// </summary>
+    public static readonly TimeSpan SpansPadding = TimeSpan.FromHours(1);
+
     public static int ClampWindowMinutes(int? requested) =>
         requested is > 0 ? Math.Clamp(requested.Value, MinWindowMinutes, MaxWindowMinutes) : DefaultWindowMinutes;
 
@@ -73,6 +84,44 @@ public static class ProfileQueryBuilder
         return new ProfileSql(sql, parameters);
     }
 
+    /// <summary>Whether the request names a trace and a usable time range.</summary>
+    public static bool IsValid(ProfiledSpansRequest request) =>
+        !string.IsNullOrWhiteSpace(request.TraceId)
+        && request.FromUnixMs is > 0
+        && request.ToUnixMs >= request.FromUnixMs
+        && request.ToUnixMs <= MaxUnixMs;
+
+    // DateTime64(9) ends in 2262; stay a year inside it so the padding can't overflow.
+    private static readonly long MaxUnixMs = new DateTimeOffset(2261, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    /// <summary>
+    /// Columns: SpanId, Service, SampleType, SampleUnit, SampleCount, FirstSeenUnixMs, LastSeenUnixMs.
+    /// The request must pass <see cref="IsValid"/>.
+    /// </summary>
+    public static ProfileSql BuildProfiledSpans(ProfiledSpansRequest request)
+    {
+        var parameters = new ClickHouseParameterCollection();
+        var from = DateTimeOffset.FromUnixTimeMilliseconds(request.FromUnixMs!.Value) - SpansPadding;
+        var to = DateTimeOffset.FromUnixTimeMilliseconds(request.ToUnixMs!.Value) + SpansPadding;
+        var where = Where(parameters, from, to, service: null, sampleType: null, request.TraceId, spanId: null);
+        parameters.AddParameter("limit", (uint)MaxProfiledSpans);
+
+        var sql = "SELECT\n" +
+            "    SpanId,\n" +
+            "    ServiceName AS Service,\n" +
+            "    SampleType,\n" +
+            "    SampleUnit,\n" +
+            "    count() AS SampleCount,\n" +
+            "    toUnixTimestamp64Milli(min(Timestamp)) AS FirstSeenUnixMs,\n" +
+            "    toUnixTimestamp64Milli(max(Timestamp)) AS LastSeenUnixMs\n" +
+            "FROM clickhousedb.profile_samples\n" +
+            $"WHERE {where} AND SpanId != ''\n" +
+            "GROUP BY SpanId, Service, SampleType, SampleUnit\n" +
+            "ORDER BY SampleCount DESC, SpanId, Service, SampleType\n" +
+            "LIMIT {limit:UInt32}";
+        return new ProfileSql(sql, parameters);
+    }
+
     private static string Where(
         ClickHouseParameterCollection parameters,
         int windowMinutes,
@@ -80,10 +129,20 @@ public static class ProfileQueryBuilder
         string? service,
         string? sampleType,
         string? traceId,
+        string? spanId) =>
+        Where(parameters, end.AddMinutes(-windowMinutes), end, service, sampleType, traceId, spanId);
+
+    private static string Where(
+        ClickHouseParameterCollection parameters,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        string? service,
+        string? sampleType,
+        string? traceId,
         string? spanId)
     {
-        parameters.AddParameter("from", end.AddMinutes(-windowMinutes).UtcDateTime);
-        parameters.AddParameter("to", end.UtcDateTime);
+        parameters.AddParameter("from", from.UtcDateTime);
+        parameters.AddParameter("to", to.UtcDateTime);
 
         var clauses = new List<string>
         {

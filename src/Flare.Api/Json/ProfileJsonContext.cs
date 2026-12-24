@@ -21,4 +21,6 @@ namespace Flare.Api.Json;
 [JsonSerializable(typeof(ProfileTypesResponse))]
 [JsonSerializable(typeof(FlameGraphRequest))]
 [JsonSerializable(typeof(FlameGraphResponse))]
+[JsonSerializable(typeof(ProfiledSpansRequest))]
+[JsonSerializable(typeof(ProfiledSpansResponse))]
 public sealed partial class ProfileJsonContext : JsonSerializerContext;

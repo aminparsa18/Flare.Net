@@ -112,7 +112,7 @@ thread per sample. Blocked and waiting threads are sampled too, so it shows wher
 | `FLARE_PROFILER_ALLOCATIONS` | `false` | Also sample allocations, as the `allocations` type in bytes. |
 | `FLARE_PROFILER_ALLOCATIONS_PER_MINUTE` | `200` | How many allocations are sampled per minute. |
 
-A span shorter than the interval often gets no sample, so its **View profile** graph can be empty. If the export
+A span shorter than the interval often gets no sample, so it has no **View profile** button. If the export
 fails, the plugin drops that batch and writes a line to the app's stderr, at most once a minute.
 
 ### Try it with curl
@@ -159,10 +159,12 @@ Flare merges up to 5,000 distinct stacks. When there are more, the page says **T
 
 ## Profile one span
 
-1. Open a trace and click a span.
-2. Click **View profile** in the span panel.
+1. Open a trace. Spans that have profile samples show a flame icon next to their name in the waterfall.
+2. Click the icon, or click the span and then **View profile** in the span panel.
 
-The Profiles page opens with only the samples taken during that span. This needs a sender that records the active span on each sample (the profile's link to `trace_id` and `span_id`), such as the [.NET plugin](#profile-a-net-app-with-span-links). The eBPF profiler doesn't record it for .NET yet. Without it the graph is empty; click **Clear** to go back to the service-wide graph.
+The Profiles page opens with only the samples taken during that span, and with its time window set to when they were taken, so it works for old traces too. If the span has several sample types, a time-based one opens first; switch with the **sample type** picker. Work done in child spans belongs to those spans, so open their profiles separately.
+
+Without samples there is no icon and no button. The sender has to record the active span on each sample (the profile's link to `trace_id` and `span_id`), as the [.NET plugin](#profile-a-net-app-with-span-links) does. The eBPF profiler doesn't record it for .NET yet. Click **Clear** to go back to the current service-wide graph.
 
 ## Query the API
 
@@ -175,6 +177,11 @@ curl -s -X POST http://localhost:8080/api/profiles/types \
 curl -s -X POST http://localhost:8080/api/profiles/flamegraph \
   -H 'Content-Type: application/json' \
   -d '{"service":"checkout","sampleType":"cpu","windowMinutes":60,"traceId":"<hex>","spanId":"<hex>"}'
+
+# Which spans of a trace have samples? Pass the trace's start and end
+curl -s -X POST http://localhost:8080/api/profiles/spans \
+  -H 'Content-Type: application/json' \
+  -d '{"traceId":"<hex>","fromUnixMs":1700000000000,"toUnixMs":1700000005000}'
 ```
 
 The flame graph response is a tree of `{ name, total, self, children }` under a synthetic `all` root. `sampleUnit` tells you whether values are nanoseconds, bytes or a plain count.

@@ -66,10 +66,6 @@ folders are where "what happened and why" actually lives.
 - **Issue workflow and alert integrations.** Platform-wide, not specific to any one app or SDK.
   - Alert integrations beyond webhook/Slack/Telegram/email/PagerDuty: Teams, Opsgenie, Discord, and a Jira ticket on
     first occurrence.
-- **APM depth.** Flare receives OTLP and ships no agent, so these close gaps without changing that.
-  - **Span-to-profile links**: the waterfall-to-flame-graph link. The data model is ready (`profile_samples.TraceId`/`SpanId`),
-    so build and test it with seeded OTLP profile samples linked to real spans; no real sender fills the ids for .NET yet
-    (see the continuous profiling item above).
 - **Security monitoring (not a SIEM).** The audit log has a hash chain, export and forwarding
   ([ADR-0202](../adr/0202-audit-log-hash-chain-and-export.md), [ADR-0203](../adr/0203-audit-log-forwarding.md)). Two
   small items fit the existing design; correlation rules, case management and threat-intel feeds stay out of scope.

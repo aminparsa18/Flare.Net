@@ -3440,6 +3440,8 @@
 	"profilesPage_spanFilter": "Только выборки во время спана {id}",
 	"profilesPage_viewTrace": "Открыть трассу",
 	"profilesPage_clearSpan": "Сбросить",
+	"traceWaterfall_viewProfile": "Открыть профиль (выборок: {count})",
+	"profilesPage_windowEnd": "Окно заканчивается {time}",
 	"spanDetail_viewProfile": "Открыть профиль",
 	"ingestionSignal_profiles": "Профили",
 	"rejectedTelemetryDialog_profileNoun": "профиль",
