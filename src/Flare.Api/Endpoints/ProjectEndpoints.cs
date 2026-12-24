@@ -107,7 +107,7 @@ public static class ProjectEndpoints
         var members = await store.ListMembersAsync(id, cancellationToken);
         return ApiSerialization.Write(
             http,
-            new ProjectMemberListResponse { Members = [.. members.Select(m => new ProjectMemberDto { UserId = m.UserId, Username = m.Username, Role = m.Role })] },
+            new ProjectMemberListResponse { Members = [.. members.Select(m => new ProjectMemberDto { UserId = m.UserId, Username = m.Username, Role = m.Role, FromSso = m.FromSso })] },
             ProjectsJsonContext.Default.ProjectMemberListResponse);
     }
 

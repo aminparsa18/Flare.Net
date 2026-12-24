@@ -23,6 +23,7 @@
 	import LdapSecurityForm from '#lib/components/auth/LdapSecurityForm.svelte';
 	import OidcSecurityForm from '#lib/components/auth/OidcSecurityForm.svelte';
 	import ProxyAuthSecurityForm from '#lib/components/auth/ProxyAuthSecurityForm.svelte';
+	import SsoGroupMappingsCard from '#lib/components/auth/SsoGroupMappingsCard.svelte';
 	import UserTable from '#lib/components/auth/UserTable.svelte';
 	import ServiceAccountsCard from '#lib/components/auth/ServiceAccountsCard.svelte';
 	import * as m from '#lib/paraglide/messages.js';
@@ -81,6 +82,7 @@
 				<OidcSecurityForm />
 				<ProxyAuthSecurityForm />
 			</div>
+			<SsoGroupMappingsCard />
 			<UserTable />
 			<ServiceAccountsCard />
 		</div>

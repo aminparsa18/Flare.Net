@@ -22,9 +22,9 @@ public interface IUserStore
     Task<User> CreateAsync(string username, string password, UserRole role, CancellationToken cancellationToken = default);
 
     /// <summary>First-login provisioning for an SSO account. <paramref name="role"/> is
-    /// only ever consulted here - once created, an Entra-provisioned user's role lives in
-    /// this table exactly like a local user's, managed via <see cref="SetRoleAsync"/>, not
-    /// re-derived from the identity provider on subsequent logins (see docs/auth.md).
+    /// only the starting role - once created, an SSO user's role lives in this table
+    /// exactly like a local user's, managed via <see cref="SetRoleAsync"/>. A later sign-in
+    /// changes it only when an Admin has set up SSO group mappings (ADR-0292).
     /// Gets a real, well-formed password hash generated from a random, never-revealed
     /// string (not a hand-rolled sentinel) - it always fails <see cref="VerifyPasswordAsync"/>
     /// against any real guess without needing the hasher to special-case a malformed value.</summary>

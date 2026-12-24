@@ -6,7 +6,7 @@ Par défaut, chaque utilisateur connecté voit tous les services, tableaux de bo
 
 1. Connectez-vous en tant qu'Admin global et ouvrez **Settings > Projects**, puis **New project**.
 2. Nommez-le et listez les services qu'il possède, un `service.name` par ligne. Un `*` final correspond à un préfixe (`checkout-*`). Un `*` seul est refusé pour qu'un projet ne puisse pas tout posséder silencieusement.
-3. Ouvrez **Members** et ajoutez des utilisateurs avec un rôle de projet : **Admin**, **Member** ou **Viewer**.
+3. Ouvrez **Members** et ajoutez des utilisateurs avec un rôle de projet : **Admin**, **Member** ou **Viewer**. Pour ajouter des personnes selon leur groupe chez votre fournisseur d'identité, voir [Associer des groupes SSO à des rôles et des projets](map-sso-groups.fr.md).
 
 Les motifs qui se chevauchent entre projets sont permis ; un utilisateur voit l'union de ses projets.
 

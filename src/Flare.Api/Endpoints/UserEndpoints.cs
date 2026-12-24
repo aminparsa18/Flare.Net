@@ -274,7 +274,7 @@ public static class UserEndpoints
     /// rather than a dedicated COUNT query - this table is small (a handful to a few
     /// hundred rows for a self-hosted single-instance tool) and Admin-only endpoints are
     /// not a hot path, so the extra simplicity wins over a second IUserStore method.</summary>
-    private static async Task<bool> IsLastEnabledAdminAsync(IUserStore users, Guid excludingId, CancellationToken cancellationToken)
+    internal static async Task<bool> IsLastEnabledAdminAsync(IUserStore users, Guid excludingId, CancellationToken cancellationToken)
     {
         var all = await users.ListAsync(cancellationToken);
         return !all.Any(u => u.Id != excludingId && u.Role == UserRole.Admin && !u.IsDisabled);

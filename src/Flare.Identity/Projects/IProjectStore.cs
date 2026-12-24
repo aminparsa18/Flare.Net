@@ -21,7 +21,8 @@ public interface IProjectStore
 
     Task<IReadOnlyList<ProjectMember>> ListMembersAsync(Guid projectId, CancellationToken cancellationToken = default);
 
-    /// <summary>Adds the user or changes their role. False if the project or user doesn't exist.</summary>
+    /// <summary>Adds the user or changes their role, as a manual membership that SSO group mappings leave alone
+    /// from then on (ADR-0292). False if the project or user doesn't exist.</summary>
     Task<bool> SetMemberAsync(Guid projectId, Guid userId, UserRole role, CancellationToken cancellationToken = default);
 
     Task<bool> RemoveMemberAsync(Guid projectId, Guid userId, CancellationToken cancellationToken = default);

@@ -47,12 +47,14 @@
 - [Заголовки безопасности ответов](how-to/deploy/security-response-headers.ru.md)
 - [Сжатие ответов API](how-to/deploy/response-compression.ru.md)
 - [Развёртывание с Helm](how-to/deploy/deploy-with-helm.ru.md)
+- [Обновление и откат](how-to/deploy/upgrade-and-roll-back.ru.md)
 - [Управляемый PostgreSQL для хранилища идентификации](how-to/deploy/use-managed-postgres-for-identity.ru.md)
 
 *Администрирование*
 
 - [Настройка аутентификации](how-to/admin/configure-authentication.ru.md)
 - [Как организовать команды с помощью проектов](how-to/admin/organize-teams-with-projects.ru.md)
+- [Как сопоставить группы SSO с ролями и проектами](how-to/admin/map-sso-groups.ru.md)
 - [Как задать настройки по умолчанию для новых пользователей](how-to/admin/set-default-user-preferences.ru.md)
 - [Как использовать служебных пользователей ClickHouse](how-to/admin/use-clickhouse-service-users.ru.md)
 

@@ -161,6 +161,7 @@ builder.Services
     });
 builder.Services.ConfigureOptions<EntraOpenIdConnectOptionsConfigurator>();
 builder.Services.ConfigureOptions<OidcOpenIdConnectOptionsConfigurator>();
+builder.Services.AddSingleton<SsoAccountProvisioner>();
 
 // Role set is intentionally small (Admin/Member/Viewer, see Flare.Identity.Users.UserRole) -
 // the default policy (RequireAuthorization() with no policy name) already means "any
@@ -866,6 +867,8 @@ adminRoutes.MapLdapSettingsEndpoints();
 adminRoutes.MapOidcSettingsEndpoints();
 adminRoutes.MapProxyAuthSettingsEndpoints();
 adminRoutes.MapAuthSettingsEndpoints();
+// SSO group -> role/project rules (ADR-0292): decides who gets access to what, so Admin-only to read as well.
+adminRoutes.MapSsoGroupMappingEndpoints();
 // Mutating a service's Apdex threshold is a global, cross-user setting - same
 // Admin-only reasoning as the settings endpoints above. Reading it (GET
 // /api/services/apdex-thresholds) stays on authenticatedRoutes via MapServicesEndpoints,

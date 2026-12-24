@@ -27,6 +27,8 @@ Fixed three-value enum, not a custom/configurable permission system — see
 | OpenID Connect | `Oidc` | token `sub` claim | configurable claim name (default `roles`) | Yes |
 | Reverse proxy | `ReverseProxy` | configured header's value | optional groups header, 3 configurable group names | No |
 
+The role source applies at first sign-in. [SSO group mappings](../how-to/admin/map-sso-groups.md) (`/api/settings/sso-group-mappings`) apply at every sign-in and can also grant project memberships.
+
 A disabled account (any provider) is refused a session — Entra/OIDC bounce
 to `/login?error=account-disabled`; LDAP/reverse-proxy return the same
 generic `401` a wrong password gets.

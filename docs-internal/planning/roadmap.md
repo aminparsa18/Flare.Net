@@ -63,11 +63,9 @@ folders are where "what happened and why" actually lives.
     this needs a different mechanism than a processor.
   - Other client SDKs on the same server pieces (sessions, release health, scoped keys): Android native, iOS native,
     React Native and Flutter, each thin over OTLP.
-- **Issue workflow, alert integrations and hosted-service parity.** Platform-wide, not specific to any one app or SDK.
+- **Issue workflow and alert integrations.** Platform-wide, not specific to any one app or SDK.
   - Alert integrations beyond webhook/Slack/Telegram/email/PagerDuty: Teams, Opsgenie, Discord, and a Jira ticket on
     first occurrence.
-  - Hosted-service parity items a self-hoster still expects: SSO group mapping and an upgrade guide with tested
-    rollback.
 - **APM depth.** Flare receives OTLP and ships no agent, so these close gaps without changing that.
   - **A per-statement database view:** slowest normalized statements with rate and p95, from the `db.*` span attributes.
     Check first that N+1 detection and span-duration comparison don't already cover the need.

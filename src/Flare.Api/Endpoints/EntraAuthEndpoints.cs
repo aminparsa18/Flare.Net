@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Flare.Api.Auth;
 using Flare.Identity;
 using Flare.Identity.Auth;
+using Flare.Identity.SsoGroups;
 using Flare.Identity.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
@@ -63,7 +64,7 @@ public static class EntraAuthEndpoints
 
     internal static async Task<IResult> HandleCompleteAsync(
         HttpContext http,
-        IUserStore users,
+        SsoAccountProvisioner accounts,
         ISessionStore sessions,
         IEntraSettingsStore entraSettings,
         IOptions<AuthOptions> authOptions,
@@ -94,13 +95,14 @@ public static class EntraAuthEndpoints
             return Results.Problem("Entra token did not contain an object id (oid) claim.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        var user = await users.FindByExternalIdAsync("Entra", externalId, cancellationToken);
-        if (user is null)
-        {
-            var username = GetUsername(external.Principal);
-            var role = ResolveRole(external.Principal, entraOptions.Value.DefaultRole);
-            user = await users.CreateFromExternalAsync("Entra", externalId, username, role, cancellationToken);
-        }
+        var user = await accounts.ResolveAsync(
+            http,
+            SsoGroupProviders.Entra,
+            externalId,
+            GetUsername(external.Principal),
+            SsoGroupMapper.EntraGroups(external.Principal),
+            ResolveRole(external.Principal, entraOptions.Value.DefaultRole),
+            cancellationToken);
 
         // Single-use handoff cookie - done with it either way, success or reject below.
         await http.SignOutAsync(EntraAuthenticationDefaults.ExternalCookieScheme);
@@ -135,7 +137,7 @@ public static class EntraAuthEndpoints
     /// App Roles not configured on the App Registration at all).</summary>
     internal static UserRole ResolveRole(ClaimsPrincipal principal, UserRole defaultRole)
     {
-        var roleClaims = new HashSet<string>(principal.FindAll("roles").Select(c => c.Value), StringComparer.OrdinalIgnoreCase);
+        var roleClaims = SsoGroupMapper.ClaimValues(principal, "roles").ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (roleClaims.Contains(nameof(UserRole.Admin)))
         {
             return UserRole.Admin;

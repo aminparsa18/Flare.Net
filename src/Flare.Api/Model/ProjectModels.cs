@@ -36,6 +36,9 @@ public sealed record ProjectMemberDto
     public Guid UserId { get; init; }
     public required string Username { get; init; }
     public UserRole Role { get; init; }
+
+    /// <summary>True when an SSO group mapping owns this membership (ADR-0292).</summary>
+    public bool FromSso { get; init; }
 }
 
 public sealed record ProjectMemberListResponse

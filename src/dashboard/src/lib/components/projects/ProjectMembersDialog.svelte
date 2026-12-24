@@ -4,6 +4,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
 	import * as Table from '#lib/components/ui/table/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Spinner } from '#lib/components/ui/spinner/index.ts';
 	import {
@@ -90,7 +91,10 @@
 					<Table.Body>
 						{#each members as member (member.userId)}
 							<Table.Row>
-								<Table.Cell class="font-medium">{member.username}</Table.Cell>
+								<Table.Cell class="font-medium">
+									{member.username}
+									{#if member.fromSso}<Badge variant="secondary" class="ml-1" title={m.projectMembers_ssoHint()}>SSO</Badge>{/if}
+								</Table.Cell>
 								<Table.Cell>
 									<Select.Root
 										type="single"

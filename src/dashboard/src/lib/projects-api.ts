@@ -28,6 +28,8 @@ export interface ProjectMember {
 	userId: string;
 	username: string;
 	role: UserRole;
+	/** An SSO group mapping owns this membership (ADR-0292); changing it by hand makes it manual. */
+	fromSso: boolean;
 }
 
 export interface ProjectRequest {

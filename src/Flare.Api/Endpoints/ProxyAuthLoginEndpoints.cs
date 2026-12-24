@@ -2,6 +2,7 @@ using Flare.Api.Auth;
 using Flare.Api.Demo;
 using Flare.Api.Json;
 using Flare.Identity.Auth;
+using Flare.Identity.SsoGroups;
 using Flare.Identity.Users;
 using Microsoft.Extensions.Options;
 
@@ -32,7 +33,7 @@ public static class ProxyAuthLoginEndpoints
 
     internal static async Task<IResult> HandleLoginAsync(
         HttpContext http,
-        IUserStore users,
+        SsoAccountProvisioner accounts,
         ISessionStore sessions,
         IProxyAuthSettingsStore proxySettings,
         IOptions<AuthOptions> authOptions,
@@ -63,16 +64,20 @@ public static class ProxyAuthLoginEndpoints
             return Results.Unauthorized();
         }
 
-        var user = await users.FindByExternalIdAsync("ReverseProxy", externalId, cancellationToken);
-        if (user is null)
-        {
-            var groupsHeaderValue = string.IsNullOrEmpty(settings.GroupsHeaderName) ? null : http.Request.Headers[settings.GroupsHeaderName].ToString();
-            var role = ResolveRole(groupsHeaderValue, settings);
-            // The header value is both the stable ExternalId and the seed username -
-            // unlike Entra/OIDC there's no separate identifier claim vs. display name to
-            // prefer between.
-            user = await users.CreateFromExternalAsync("ReverseProxy", externalId, externalId, role, cancellationToken);
-        }
+        // Null = no groups header configured, so the groups are unknown. A configured header the proxy left out
+        // means "no groups": proxies commonly omit it for a user who has none.
+        var groupsHeaderValue = string.IsNullOrEmpty(settings.GroupsHeaderName) ? null : http.Request.Headers[settings.GroupsHeaderName].ToString();
+        // The header value is both the stable ExternalId and the seed username -
+        // unlike Entra/OIDC there's no separate identifier claim vs. display name to
+        // prefer between.
+        var user = await accounts.ResolveAsync(
+            http,
+            SsoGroupProviders.ReverseProxy,
+            externalId,
+            externalId,
+            groupsHeaderValue is null ? null : SplitGroups(groupsHeaderValue),
+            ResolveRole(groupsHeaderValue, settings),
+            cancellationToken);
 
         if (user.IsDisabled)
         {
@@ -83,6 +88,9 @@ public static class ProxyAuthLoginEndpoints
         await AuthEndpoints.SignInAsync(http, sessions, authOptions.Value, user, cancellationToken);
         return ApiSerialization.Write(http, AuthEndpoints.ToDto(user), AuthJsonContext.Default.AuthUserDto);
     }
+
+    private static string[] SplitGroups(string headerValue) =>
+        headerValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>Highest-privilege matching group name (Admin > Member > Viewer), or
     /// <see cref="ProxyAuthSettings.DefaultRole"/> if <see cref="ProxyAuthSettings.GroupsHeaderName"/>
@@ -98,7 +106,7 @@ public static class ProxyAuthLoginEndpoints
             return settings.DefaultRole;
         }
 
-        var groups = groupsHeaderValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var groups = SplitGroups(groupsHeaderValue);
         bool IsMember(string? group) => group is not null && groups.Contains(group, StringComparer.OrdinalIgnoreCase);
 
         if (IsMember(settings.AdminGroup))
