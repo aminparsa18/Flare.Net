@@ -80,6 +80,7 @@
 *Анализ трассировок, ошибок и релизов*
 
 - [Поиск мест, где отсеиваются запросы, с помощью воронок трассировок](how-to/investigate/analyze-trace-funnels.ru.md)
+- [Как найти медленные запросы к базе данных](how-to/investigate/find-slow-database-queries.ru.md)
 - [Как найти N+1 запросы](how-to/investigate/find-n-plus-one-queries.ru.md)
 - [Как изучать непрерывные профили](how-to/investigate/profile-with-continuous-profiling.ru.md)
 - [Как найти проблемы со средой выполнения .NET](how-to/investigate/find-runtime-health-problems.ru.md)

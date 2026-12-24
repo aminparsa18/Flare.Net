@@ -328,7 +328,11 @@ respectent tous. Voir
 [`../how-to/investigate/find-traces-by-structure.fr.md`](../how-to/investigate/find-traces-by-structure.fr.md)
 et [ADR-0069](../../docs-internal/adr/0069-structural-trace-queries.md).
 
-Deux autres vues lisent les mêmes spans. Une vue « N+1 » liste les traces
+Trois autres vues lisent les mêmes spans. Une vue « Database » classe les
+instructions de base de données normalisées par p95, temps total, débit ou
+erreurs (voir
+[`../how-to/investigate/find-slow-database-queries.fr.md`](../how-to/investigate/find-slow-database-queries.fr.md)),
+une vue « N+1 » liste les traces
 où un span parent a exécuté 10 requêtes de base de données identiques ou
 plus (voir
 [`../how-to/investigate/find-n-plus-one-queries.fr.md`](../how-to/investigate/find-n-plus-one-queries.fr.md)),

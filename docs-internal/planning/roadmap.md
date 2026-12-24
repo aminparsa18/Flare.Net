@@ -67,8 +67,6 @@ folders are where "what happened and why" actually lives.
   - Alert integrations beyond webhook/Slack/Telegram/email/PagerDuty: Teams, Opsgenie, Discord, and a Jira ticket on
     first occurrence.
 - **APM depth.** Flare receives OTLP and ships no agent, so these close gaps without changing that.
-  - **A per-statement database view:** slowest normalized statements with rate and p95, from the `db.*` span attributes.
-    Check first that N+1 detection and span-duration comparison don't already cover the need.
   - **Span-to-profile links**: the waterfall-to-flame-graph link. The data model is ready (`profile_samples.TraceId`/`SpanId`),
     so build and test it with seeded OTLP profile samples linked to real spans; no real sender fills the ids for .NET yet
     (see the continuous profiling item above).

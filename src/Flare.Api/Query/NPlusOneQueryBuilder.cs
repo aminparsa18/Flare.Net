@@ -16,8 +16,10 @@ public sealed record NPlusOneSql(string Sql, ClickHouseParameterCollection Param
 /// The inner query groups by <c>(TraceId, ParentSpanId, ServiceName, Statement)</c> and keeps
 /// groups reaching the repeat threshold; the outer one rolls those up per service and
 /// statement. The statement is the query text with string and numeric literals replaced by
-/// <c>?</c> (parameterized ORM output is already stable; this catches inlined literals), or
-/// <c>operation collection</c> when no text was recorded. The same grouping is done client
+/// <c>?</c> (parameterized ORM output is already stable; this catches inlined literals) and
+/// an <c>IN</c> list of literals or parameters cut to <c>IN (?)</c>, so the same query with
+/// 3 and 30 ids is one statement; or <c>operation collection</c> when no text was recorded.
+/// <see cref="DbStatementQueryBuilder"/> shares it. The same grouping is done client
 /// side for the waterfall badge (dashboard <c>traces/n-plus-one.ts</c>) - keep the two in
 /// step. Only spans with a parent take part: a root database span has nothing to be a
 /// repeat under.
@@ -43,10 +45,14 @@ public static class NPlusOneQueryBuilder
         "multiIf(SpanAttributes['db.collection.name'] != '', SpanAttributes['db.collection.name'], " +
         "SpanAttributes['db.sql.table'] != '', SpanAttributes['db.sql.table'], SpanAttributes['db.mongodb.collection'])";
 
+    /// <summary>One element of an <c>IN</c> list once literals are <c>?</c>: a literal (maybe signed, maybe an <c>N'..'</c>) or an <c>@p0</c>/<c>:p0</c>/<c>$1</c> parameter.</summary>
+    private const string ListItemPattern = "(-?N?[?]|[@:$][A-Za-z0-9_?]+)";
+
     /// <summary>Normalized statement; empty when the span names neither text nor an operation+collection.</summary>
     public const string StatementExpr =
         $"if({RawTextExpr} != '', " +
-        $"replaceRegexpAll(replaceRegexpAll({RawTextExpr}, '''[^'']*''', '?'), '\\\\b[0-9]+\\\\b', '?'), " +
+        $"replaceRegexpAll(replaceRegexpAll(replaceRegexpAll({RawTextExpr}, '''[^'']*''', '?'), '\\\\b[0-9]+([.][0-9]+)?\\\\b', '?'), " +
+        $"'(?i)\\\\bIN[[:space:]]*[(][[:space:]]*{ListItemPattern}([[:space:]]*,[[:space:]]*{ListItemPattern})*[[:space:]]*[)]', 'IN (?)'), " +
         $"if({ServiceCallBreakdownQueryBuilder.DbOperationExpr} != '' AND {CollectionExpr} != '', " +
         $"concat({ServiceCallBreakdownQueryBuilder.DbOperationExpr}, ' ', {CollectionExpr}), ''))";
 

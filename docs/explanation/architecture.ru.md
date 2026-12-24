@@ -317,7 +317,11 @@ NOT — например, «спан `checkout` с потомком `payment`, �
 [`../how-to/investigate/find-traces-by-structure.ru.md`](../how-to/investigate/find-traces-by-structure.ru.md)
 и [ADR-0069](../../docs-internal/adr/0069-structural-trace-queries.md).
 
-Ещё два вида читают те же спаны. Вид «N+1» перечисляет трассировки, в
+Ещё три вида читают те же спаны. Вид «База данных» упорядочивает
+нормализованные запросы к базе по p95, суммарному времени, частоте или
+ошибкам (см.
+[`../how-to/investigate/find-slow-database-queries.ru.md`](../how-to/investigate/find-slow-database-queries.ru.md)),
+вид «N+1» перечисляет трассировки, в
 которых один родительский спан выполнил 10 или больше одинаковых запросов к
 базе данных (см.
 [`../how-to/investigate/find-n-plus-one-queries.ru.md`](../how-to/investigate/find-n-plus-one-queries.ru.md)),

@@ -80,6 +80,7 @@ arborescence, dans [`../docs-internal/`](../docs-internal/) — voir le
 *Investiguer traces, erreurs et versions*
 
 - [Trouver où les requêtes décrochent avec les entonnoirs de traces](how-to/investigate/analyze-trace-funnels.fr.md)
+- [Trouver les requêtes de base de données lentes](how-to/investigate/find-slow-database-queries.fr.md)
 - [Trouver les requêtes N+1](how-to/investigate/find-n-plus-one-queries.fr.md)
 - [Explorer les profils continus](how-to/investigate/profile-with-continuous-profiling.fr.md)
 - [Trouver les problèmes de santé du runtime .NET](how-to/investigate/find-runtime-health-problems.fr.md)

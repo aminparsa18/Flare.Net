@@ -289,7 +289,10 @@ the list, facets, saved views and dashboard panels all respect it. See
 [`../how-to/investigate/find-traces-by-structure.md`](../how-to/investigate/find-traces-by-structure.md)
 and [ADR-0069](../../docs-internal/adr/0069-structural-trace-queries.md).
 
-Two more views read the same spans. An "N+1" view lists traces where one
+Three more views read the same spans. A "Database" view ranks normalized
+database statements by p95, total time, rate or errors (see
+[`../how-to/investigate/find-slow-database-queries.md`](../how-to/investigate/find-slow-database-queries.md)),
+an "N+1" view lists traces where one
 parent span ran 10 or more identical database statements (see
 [`../how-to/investigate/find-n-plus-one-queries.md`](../how-to/investigate/find-n-plus-one-queries.md)),
 and a span's detail can show whether its duration was slow *for that kind of

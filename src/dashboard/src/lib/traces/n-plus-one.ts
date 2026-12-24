@@ -22,11 +22,18 @@ function attr(span: SpanDto, ...keys: string[]): string {
 	return '';
 }
 
+const IN_LIST = /\bIN\s*\(\s*(-?N?\?|[@:$][A-Za-z0-9_?]+)(\s*,\s*(-?N?\?|[@:$][A-Za-z0-9_?]+))*\s*\)/gi;
+
 /** The normalized statement for a database span, or '' when it isn't one / names nothing usable. */
 export function normalizedStatement(span: SpanDto): string {
 	if (!attr(span, 'db.system.name', 'db.system')) return '';
 	const text = attr(span, 'db.query.text', 'db.statement');
-	if (text) return text.replace(/'[^']*'/g, '?').replace(/\b[0-9]+\b/g, '?');
+	if (text) {
+		return text
+			.replace(/'[^']*'/g, '?')
+			.replace(/\b[0-9]+(\.[0-9]+)?\b/g, '?')
+			.replace(IN_LIST, 'IN (?)');
+	}
 	const operation = attr(span, 'db.operation.name', 'db.operation');
 	const collection = attr(span, 'db.collection.name', 'db.sql.table', 'db.mongodb.collection');
 	return operation && collection ? `${operation} ${collection}` : '';
