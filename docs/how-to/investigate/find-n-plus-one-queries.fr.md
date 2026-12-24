@@ -7,7 +7,7 @@ Une requête N+1 est une instruction de base de données qu'un même morceau de 
 Flare regroupe les spans de base de données d'une trace par span parent et par instruction. Un groupe de **10 instructions identiques ou plus** sous un même parent est un motif N+1.
 
 - Un span est un span de base de données s'il porte `db.system.name` (ou l'ancien `db.system`). Les spans de base de données sans parent sont ignorés.
-- L'instruction est le texte de la requête (`db.query.text` ou `db.statement`) dont les littéraux chaîne et nombre sont remplacés par `?`.
+- L'instruction est le texte de la requête (`db.query.text` ou `db.statement`) dont les littéraux chaîne et nombre sont remplacés par `?`. Une liste `IN` devient `IN (?)`, quelle que soit sa longueur.
 - Si un span n'a pas de texte de requête, Flare utilise l'opération et la table, par exemple `SELECT users`.
 
 ## Le voir dans une trace

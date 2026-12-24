@@ -7,7 +7,7 @@ An N+1 query is a database statement that one piece of code runs over and over i
 Flare groups the database spans of one trace by parent span and statement. A group of **10 or more** identical statements under one parent is an N+1 pattern.
 
 - A span is a database span when it carries `db.system.name` (or the older `db.system`). Database spans with no parent are ignored.
-- The statement is the query text (`db.query.text` or `db.statement`) with string and number literals replaced by `?`.
+- The statement is the query text (`db.query.text` or `db.statement`) with string and number literals replaced by `?`. An `IN` list becomes `IN (?)` whatever its length.
 - When a span has no query text, Flare uses the operation and table instead, for example `SELECT users`.
 
 ## See it in one trace

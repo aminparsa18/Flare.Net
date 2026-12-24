@@ -149,7 +149,7 @@ Flare 有三条合理的本地安装路径，各自解决不同的问题，而�
 
 追踪列表工具栏中的“结构”按钮按追踪内 span 之间的关系进行筛选：带字母的 span 条件通过 `A -> B`（直接子 span）、`A => B`（任意层级的后代）、AND、OR 和 NOT 组合，例如“一个 `checkout` span，其后代中有出错的 `payment` span”。它是 `SpanFilter` 的一个字段，在查询时作为按 `TraceId` 的子查询计算，因此列表、分面、已保存视图和仪表板面板都会遵循它。参见 [`../how-to/investigate/find-traces-by-structure.zh-CN.md`](../how-to/investigate/find-traces-by-structure.zh-CN.md) 和 [ADR-0069](../../docs-internal/adr/0069-structural-trace-queries.md)。
 
-还有两个视图读取同样的 span。“N+1”视图列出这样的追踪：同一个父 span 执行了 10 条或更多相同的数据库语句（参见 [`../how-to/investigate/find-n-plus-one-queries.zh-CN.md`](../how-to/investigate/find-n-plus-one-queries.zh-CN.md)）；span 的详情还可以显示它的耗时相对于*这类 span*是否偏慢（参见 [`../how-to/investigate/compare-span-duration.zh-CN.md`](../how-to/investigate/compare-span-duration.zh-CN.md)）。
+还有三个视图读取同样的 span。“数据库”视图按 p95、总耗时、速率或错误数对规范化后的数据库语句排序（参见 [`../how-to/investigate/find-slow-database-queries.zh-CN.md`](../how-to/investigate/find-slow-database-queries.zh-CN.md)）；“N+1”视图列出这样的追踪：同一个父 span 执行了 10 条或更多相同的数据库语句（参见 [`../how-to/investigate/find-n-plus-one-queries.zh-CN.md`](../how-to/investigate/find-n-plus-one-queries.zh-CN.md)）；span 的详情还可以显示它的耗时相对于*这类 span*是否偏慢（参见 [`../how-to/investigate/compare-span-duration.zh-CN.md`](../how-to/investigate/compare-span-duration.zh-CN.md)）。
 
 ### 错误
 

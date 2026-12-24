@@ -6,7 +6,7 @@ import * as m from '#lib/paraglide/messages.js';
 // is switched off) is skipped automatically. This tour is independent of every other page's.
 export const traceTour: TourDefinition = {
 	id: 'trace',
-	pathPattern: /^\/traces\/(?!funnels$|n-plus-one$)[^/]+$/,
+	pathPattern: /^\/traces\/(?!funnels$|n-plus-one$|database$)[^/]+$/,
 	name: m.tourTrace_name,
 	version: 1,
 	steps: [

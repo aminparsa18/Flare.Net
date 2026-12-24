@@ -39,6 +39,7 @@ public class NPlusOneQueryBuilderTests
     public void StatementExpr_StripsLiterals_AndFallsBackToOperationAndCollection()
     {
         Assert.Contains("replaceRegexpAll", NPlusOneQueryBuilder.StatementExpr);
+        Assert.Contains("'IN (?)'", NPlusOneQueryBuilder.StatementExpr);
         Assert.Contains("db.query.text", NPlusOneQueryBuilder.StatementExpr);
         Assert.Contains("db.collection.name", NPlusOneQueryBuilder.StatementExpr);
     }

@@ -80,6 +80,7 @@
 *排查追踪、错误与发布*
 
 - [使用追踪漏斗找出请求流失的环节](how-to/investigate/analyze-trace-funnels.zh-CN.md)
+- [查找慢数据库查询](how-to/investigate/find-slow-database-queries.zh-CN.md)
 - [查找 N+1 查询](how-to/investigate/find-n-plus-one-queries.zh-CN.md)
 - [使用持续性能剖析](how-to/investigate/profile-with-continuous-profiling.zh-CN.md)
 - [查找 .NET 运行时健康问题](how-to/investigate/find-runtime-health-problems.zh-CN.md)
