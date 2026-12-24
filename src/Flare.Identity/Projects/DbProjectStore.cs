@@ -82,7 +82,7 @@ public sealed class DbProjectStore(IdentityDbConnectionFactory connectionFactory
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         // Explicit child deletes: SQLite only honours ON DELETE CASCADE with foreign_keys=ON,
         // which this connection factory doesn't promise.
-        foreach (var table in new[] { "ProjectMembers", "ProjectServicePatterns" })
+        foreach (var table in new[] { "ProjectMembers", "ProjectServicePatterns", "SsoGroupMappings" })
         {
             await using var child = connection.CreateCommand();
             child.CommandText = $"DELETE FROM {table} WHERE ProjectId = @id";
@@ -102,7 +102,7 @@ public sealed class DbProjectStore(IdentityDbConnectionFactory connectionFactory
         await using var command = connection.CreateCommand();
         command.CommandText =
             """
-            SELECT m.UserId, u.Username, m.Role
+            SELECT m.UserId, u.Username, m.Role, m.Source
             FROM ProjectMembers m JOIN Users u ON u.Id = m.UserId
             WHERE m.ProjectId = @projectId
             ORDER BY u.Username
@@ -114,7 +114,7 @@ public sealed class DbProjectStore(IdentityDbConnectionFactory connectionFactory
         {
             if (Enum.TryParse<UserRole>(reader.GetString(2), out var role))
             {
-                members.Add(new ProjectMember(Guid.Parse(reader.GetString(0)), reader.GetString(1), role));
+                members.Add(new ProjectMember(Guid.Parse(reader.GetString(0)), reader.GetString(1), role, reader.GetString(3) == "Sso"));
             }
         }
 
@@ -133,7 +133,7 @@ public sealed class DbProjectStore(IdentityDbConnectionFactory connectionFactory
         command.CommandText =
             """
             INSERT INTO ProjectMembers (ProjectId, UserId, Role) VALUES (@projectId, @userId, @role)
-            ON CONFLICT (ProjectId, UserId) DO UPDATE SET Role = excluded.Role
+            ON CONFLICT (ProjectId, UserId) DO UPDATE SET Role = excluded.Role, Source = 'Manual'
             """;
         command.AddParameter("@projectId", projectId.ToString());
         command.AddParameter("@userId", userId.ToString());

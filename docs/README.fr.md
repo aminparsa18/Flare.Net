@@ -47,12 +47,14 @@ arborescence, dans [`../docs-internal/`](../docs-internal/) — voir le
 - [Configurer les en-têtes de sécurité](how-to/deploy/security-response-headers.fr.md)
 - [Configurer la compression des réponses de l'API](how-to/deploy/response-compression.fr.md)
 - [Déployer avec Helm](how-to/deploy/deploy-with-helm.fr.md)
+- [Mettre à niveau et revenir en arrière](how-to/deploy/upgrade-and-roll-back.fr.md)
 - [Utiliser un PostgreSQL managé pour le magasin d'identité](how-to/deploy/use-managed-postgres-for-identity.fr.md)
 
 *Administration*
 
 - [Configurer l'authentification](how-to/admin/configure-authentication.fr.md)
 - [Organiser les équipes avec des projets](how-to/admin/organize-teams-with-projects.fr.md)
+- [Associer des groupes SSO à des rôles et des projets](how-to/admin/map-sso-groups.fr.md)
 - [Définir les préférences par défaut des nouveaux utilisateurs](how-to/admin/set-default-user-preferences.fr.md)
 - [Utiliser les utilisateurs de service ClickHouse](how-to/admin/use-clickhouse-service-users.fr.md)
 

@@ -14,6 +14,8 @@ public class AuditActionClassifierTests
     [InlineData("PATCH", "/api/users/{id:guid}/role", "user", "set-role", "id")]
     [InlineData("DELETE", "/api/access-tokens/{id:guid}", "access-token", "revoke", "id")]
     [InlineData("PUT", "/api/settings/oidc", "oidc-settings", "update", null)]
+    [InlineData("POST", "/api/settings/sso-group-mappings", "sso-group-mapping", "create", null)]
+    [InlineData("DELETE", "/api/settings/sso-group-mappings/{id:guid}", "sso-group-mapping", "delete", "id")]
     [InlineData("PUT", "/api/settings/pii-redaction", "pii-redaction-setting", "update", null)]
     [InlineData("DELETE", "/api/settings/pii-redaction", "pii-redaction-setting", "delete", null)]
     [InlineData("PUT", "/api/settings/ui-defaults", "ui-defaults", "update", null)]

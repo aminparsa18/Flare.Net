@@ -212,6 +212,10 @@ session — this method doesn't authenticate every request ambiently.
   trusting — is still your call to get right; there's no way for Flare to
   know what your actual network topology should be.
 
+## Map groups to roles and projects
+
+By default an SSO account gets its role at first sign-in, and you manage it in the Users table after that. To have your provider's groups decide roles and project memberships at every sign-in, see [Map SSO groups to roles and projects](map-sso-groups.md).
+
 ## Ingest API keys
 
 Ingest API keys authenticate OTLP exporters (machines), separate from user
@@ -346,7 +350,4 @@ Test sends, previews and sign-ins are not recorded, and telemetry reads only wit
 
 ## Backups
 
-The identity SQLite file isn't backed up by any special tooling — include
-the `identity-data` volume (docker-compose) or `.data/identity/` directory
-(local Aspire dev) in whatever backup story you already have for the
-`clickhouse-data`/`redis-data` volumes.
+Accounts, projects, ingest keys and sign-in settings are in the identity SQLite file: the `identity-data` volume (docker-compose) or `.data/identity/` (local Aspire dev). Back it up together with `clickhouse-data` and `redis-data`. Redis holds the keys that decrypt stored SSO client secrets and notification credentials, so an identity backup alone can't restore them. For the commands, see [Upgrade and roll back](../deploy/upgrade-and-roll-back.md#back-up).

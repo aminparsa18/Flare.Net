@@ -74,8 +74,11 @@ public static class AuditDiff
     public static string? ComputeJson(JsonNode? before, JsonNode? after)
     {
         var changes = Compute(before, after);
-        return changes.Count == 0 ? null : JsonSerializer.Serialize(changes, AuditChangesJson.Options);
+        return changes.Count == 0 ? null : ToJson(changes);
     }
+
+    /// <summary>The <c>Changes</c> column format, for a caller that already knows what changed. Applies no redaction.</summary>
+    internal static string ToJson(IReadOnlyList<AuditFieldChange> changes) => JsonSerializer.Serialize(changes, AuditChangesJson.Options);
 
     // Bumped by every save, so it would be a "change" on every update.
     private static bool IsBookkeeping(string path) =>

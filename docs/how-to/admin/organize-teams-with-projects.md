@@ -6,7 +6,7 @@ By default every signed-in user sees every service, dashboard, alert and ingest 
 
 1. Sign in as a global Admin and open **Settings > Projects**, then **New project**.
 2. Name it and list the services it owns, one `service.name` per line. A trailing `*` matches a prefix (`checkout-*`). A bare `*` is rejected so a project cannot silently own everything.
-3. Open **Members** and add users with a project role: **Admin**, **Member** or **Viewer**.
+3. Open **Members** and add users with a project role: **Admin**, **Member** or **Viewer**. To add people by their group at your identity provider instead, see [Map SSO groups to roles and projects](map-sso-groups.md).
 
 Overlapping patterns across projects are allowed; a user sees the union of their projects.
 

@@ -7,6 +7,7 @@ using Flare.Api.Demo;
 using Flare.Api.Json;
 using Flare.Api.Model;
 using Flare.Identity.Auth;
+using Flare.Identity.SsoGroups;
 using Flare.Identity.Users;
 using Microsoft.Extensions.Options;
 
@@ -37,9 +38,10 @@ public static class LdapAuthEndpoints
 
     internal static async Task<IResult> HandleLoginAsync(
         HttpContext http,
-        IUserStore users,
+        SsoAccountProvisioner accounts,
         ISessionStore sessions,
         ILdapSettingsStore ldapSettings,
+        ISsoGroupMappingStore groupMappings,
         IOptions<AuthOptions> authOptions,
         CancellationToken cancellationToken)
     {
@@ -64,6 +66,11 @@ public static class LdapAuthEndpoints
             return Results.Problem("Username and password are required.", statusCode: StatusCodes.Status400BadRequest);
         }
 
+        // Nested membership is only checked for groups that something maps (see ExpandNestedGroupMembership).
+        var mappedGroupDns = (await groupMappings.ListAsync(SsoGroupProviders.ActiveDirectory, cancellationToken)).Select(m => m.GroupName);
+        string[] candidateGroupDns =
+            [.. new[] { settings.AdminGroupDn, settings.MemberGroupDn, settings.ViewerGroupDn }.OfType<string>(), .. mappedGroupDns];
+
         FoundEntry? found;
         try
         {
@@ -72,7 +79,7 @@ public static class LdapAuthEndpoints
             // broken LDAP config isn't misled into thinking every login is a bad
             // password (same reasoning EntraOpenIdConnectOptionsConfigurator's remarks
             // give for a different failure mode).
-            found = await Task.Run(() => FindUser(settings, request.Username), cancellationToken);
+            found = await Task.Run(() => FindUser(settings, request.Username, candidateGroupDns), cancellationToken);
         }
         catch (LdapException)
         {
@@ -98,12 +105,14 @@ public static class LdapAuthEndpoints
             return Results.Unauthorized();
         }
 
-        var user = await users.FindByExternalIdAsync("ActiveDirectory", found.ExternalId, cancellationToken);
-        if (user is null)
-        {
-            var role = ResolveRole(found.MemberOf, settings);
-            user = await users.CreateFromExternalAsync("ActiveDirectory", found.ExternalId, found.Username, role, cancellationToken);
-        }
+        var user = await accounts.ResolveAsync(
+            http,
+            SsoGroupProviders.ActiveDirectory,
+            found.ExternalId,
+            found.Username,
+            found.MemberOf,
+            ResolveRole(found.MemberOf, settings),
+            cancellationToken);
 
         if (user.IsDisabled)
         {
@@ -119,7 +128,7 @@ public static class LdapAuthEndpoints
     /// synchronously (there's no async API in <c>System.DirectoryServices.Protocols</c>)
     /// - callers wrap this in <see cref="Task.Run(Action)"/> to avoid blocking a
     /// request thread on network I/O.</summary>
-    private static FoundEntry? FindUser(LdapSettings settings, string username)
+    private static FoundEntry? FindUser(LdapSettings settings, string username, IReadOnlyCollection<string> candidateGroupDns)
     {
         using var connection = CreateConnection(settings);
         connection.Bind(new NetworkCredential(settings.BindDn, settings.BindPassword));
@@ -145,20 +154,21 @@ public static class LdapAuthEndpoints
             ? entry.Attributes["memberOf"].GetValues(typeof(string)).Cast<string>().ToArray()
             : [];
 
-        var effectiveMemberOf = ExpandNestedGroupMembership(connection, settings, entry.DistinguishedName, memberOf);
+        var effectiveMemberOf = ExpandNestedGroupMembership(connection, settings.BaseDn, entry.DistinguishedName, memberOf, candidateGroupDns);
 
         return new FoundEntry(entry.DistinguishedName, username, externalId, effectiveMemberOf);
     }
 
     /// <summary>
-    /// Expands <paramref name="directMemberOf"/> with any of the three role-mapping
-    /// group DNs (Admin/Member/Viewer - see <see cref="ResolveRole"/>) that the user is
+    /// Expands <paramref name="directMemberOf"/> with any of
+    /// <paramref name="candidateGroupDns"/> (the three role group DNs, see
+    /// <see cref="ResolveRole"/>, and every SSO group mapping's) that the user is
     /// only a *nested* member of, via AD's <c>LDAP_MATCHING_RULE_IN_CHAIN</c> extended
     /// matching rule (OID <c>1.2.840.113556.1.4.1941</c> - see docs/auth.md's "Role
     /// provisioning" section). Only the configured group DNs are checked - one extra
     /// search per configured group not already a direct hit, not a full
     /// transitive-closure walk of the user's entire group graph - since role resolution
-    /// only cares whether the user chains up to one of those three specific groups.
+    /// only cares whether the user chains up to one of those specific groups.
     ///
     /// This is an AD-specific extension. A non-AD directory (e.g. OpenLDAP) that
     /// doesn't understand the matching rule throws an <see cref="LdapException"/> per
@@ -167,9 +177,9 @@ public static class LdapAuthEndpoints
     /// still resolves normally on such directories, same as before this existed.
     /// </summary>
     private static IReadOnlyCollection<string> ExpandNestedGroupMembership(
-        LdapConnection connection, LdapSettings settings, string userDn, IReadOnlyCollection<string> directMemberOf)
+        LdapConnection connection, string? baseDn, string userDn, IReadOnlyCollection<string> directMemberOf, IReadOnlyCollection<string> candidateGroupDns)
     {
-        var candidateGroups = new[] { settings.AdminGroupDn, settings.MemberGroupDn, settings.ViewerGroupDn }
+        var candidateGroups = candidateGroupDns
             .Where(dn => !string.IsNullOrWhiteSpace(dn))
             .Where(dn => !directMemberOf.Contains(dn, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -183,9 +193,9 @@ public static class LdapAuthEndpoints
         List<string>? nested = null;
         foreach (var groupDn in candidateGroups)
         {
-            if (IsNestedMember(connection, settings.BaseDn, userDn, groupDn!))
+            if (IsNestedMember(connection, baseDn, userDn, groupDn))
             {
-                (nested ??= []).Add(groupDn!);
+                (nested ??= []).Add(groupDn);
             }
         }
 

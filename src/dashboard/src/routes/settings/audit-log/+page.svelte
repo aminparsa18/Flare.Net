@@ -152,6 +152,7 @@
 							<Table.Cell class="text-muted-foreground whitespace-nowrap">{formatDateTime(event.timestamp)}</Table.Cell>
 							<Table.Cell>
 								<span class="font-medium">{event.actorName}</span>
+								{#if event.actorKind === 'sso'}<Badge variant="secondary" class="ml-1">{m.auditLogPage_viaSso()}</Badge>{/if}
 								{#if event.actorKind === 'pat'}<Badge variant="secondary" class="ml-1">{m.auditLogPage_viaToken()}</Badge>{/if}
 							</Table.Cell>
 							<Table.Cell><Badge variant="outline">{event.action}</Badge></Table.Cell>

@@ -136,7 +136,7 @@ Passwords are placed into connection strings, so avoid `;` in them.
 helm upgrade flare ./deploy/helm/flare -n flare -f values.yaml
 ```
 
-Bump `image.tag` to move versions; it defaults to the chart's `appVersion`.
+Back up first: see [Upgrade and roll back](upgrade-and-roll-back.md). Bump `image.tag` to move versions; it defaults to the chart's `appVersion`.
 Each install or upgrade runs the schema migrations in a one-shot Job named
 `<release>-flare-clickhouse-migrate-<revision>`, and ingest, api and
 alert-worker wait for it, so no service pod holds the ClickHouse `default`

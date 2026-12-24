@@ -6,7 +6,7 @@
 
 1. 以全局 Admin 身份登录，打开 **Settings > Projects**，然后点击 **New project**。
 2. 填写名称，并列出项目拥有的服务，每行一个 `service.name`。末尾的 `*` 表示前缀匹配（`checkout-*`）。单独的 `*` 会被拒绝，避免项目悄悄拥有一切。
-3. 打开 **Members**，添加用户并指定项目角色：**Admin**、**Member** 或 **Viewer**。
+3. 打开 **Members**，添加用户并指定项目角色：**Admin**、**Member** 或 **Viewer**。若要按身份提供商中的组添加人员，请参见[将 SSO 组映射到角色和项目](map-sso-groups.zh-CN.md)。
 
 不同项目的匹配模式可以重叠；用户看到的是其所属项目的并集。
 

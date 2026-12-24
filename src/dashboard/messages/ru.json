@@ -4222,5 +4222,19 @@
 	"userDefaults_save": "Сохранить",
 	"userDefaults_clear": "Очистить все",
 	"userDefaults_updatedBy": "Обновлено {time}, {user}",
-	"userDefaults_updated": "Обновлено {time}"
+	"userDefaults_updated": "Обновлено {time}",
+	"ssoGroups_title": "Сопоставление групп SSO",
+	"ssoGroups_description": "Назначьте роль всем участникам группы из вашего провайдера удостоверений: на весь экземпляр или в одном проекте. Применяется при каждом входе.",
+	"ssoGroups_colMethod": "Способ входа",
+	"ssoGroups_colGroup": "Группа",
+	"ssoGroups_colScope": "Область действия",
+	"ssoGroups_wholeInstance": "Весь экземпляр",
+	"ssoGroups_groupPlaceholderEntra": "Object ID группы или значение App Role",
+	"ssoGroups_add": "Добавить сопоставление",
+	"ssoGroups_delete": "Удалить сопоставление",
+	"ssoGroups_empty": "Сопоставлений пока нет. Роль назначается при первом входе и меняется в таблице пользователей.",
+	"ssoGroups_roleHint": "С этим сопоставлением группы {method} определяют роль учётной записи при каждом входе и заменяют роли, заданные в таблице пользователей. Учётные записи вне сопоставленных групп получают роль по умолчанию для этого способа.",
+	"ssoGroups_confirmDelete": "Удалить сопоставление для «{group}»? Выданный им доступ пропадёт при следующем входе.",
+	"projectMembers_ssoHint": "Добавлено сопоставлением групп SSO. Если изменить роль здесь, участие станет ручным.",
+	"auditLogPage_viaSso": "через SSO"
 }

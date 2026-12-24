@@ -93,6 +93,8 @@ public static class AuditActionClassifier
         new("PUT", "/api/settings/ldap", "ldap-settings", "update", null),
         new("PUT", "/api/settings/oidc", "oidc-settings", "update", null),
         new("PUT", "/api/settings/proxyauth", "proxy-auth-settings", "update", null),
+        new("POST", "/api/settings/sso-group-mappings", "sso-group-mapping", "create", null),
+        new("DELETE", "/api/settings/sso-group-mappings/{id:guid}", "sso-group-mapping", "delete", "id"),
         new("PUT", "/api/settings/pii-redaction", "pii-redaction-setting", "update", null),
         new("DELETE", "/api/settings/pii-redaction", "pii-redaction-setting", "delete", null),
         new("PUT", "/api/settings/ui-defaults", "ui-defaults", "update", null),

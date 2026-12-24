@@ -47,12 +47,14 @@
 - [配置安全响应头](how-to/deploy/security-response-headers.zh-CN.md)
 - [配置 API 响应压缩](how-to/deploy/response-compression.zh-CN.md)
 - [使用 Helm 部署](how-to/deploy/deploy-with-helm.zh-CN.md)
+- [升级与回滚](how-to/deploy/upgrade-and-roll-back.zh-CN.md)
 - [为身份存储使用托管 PostgreSQL](how-to/deploy/use-managed-postgres-for-identity.zh-CN.md)
 
 *管理*
 
 - [Configure authentication](how-to/admin/configure-authentication.zh-CN.md)
 - [使用项目组织团队](how-to/admin/organize-teams-with-projects.zh-CN.md)
+- [将 SSO 组映射到角色和项目](how-to/admin/map-sso-groups.zh-CN.md)
 - [为新用户设置默认偏好](how-to/admin/set-default-user-preferences.zh-CN.md)
 - [使用 ClickHouse 服务用户](how-to/admin/use-clickhouse-service-users.zh-CN.md)
 

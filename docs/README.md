@@ -45,12 +45,14 @@ the full rule set on what goes where.
 - [Configure security response headers](how-to/deploy/security-response-headers.md)
 - [Configure API response compression](how-to/deploy/response-compression.md)
 - [Deploy with Helm](how-to/deploy/deploy-with-helm.md)
+- [Upgrade and roll back](how-to/deploy/upgrade-and-roll-back.md)
 - [Use a managed PostgreSQL for the identity store](how-to/deploy/use-managed-postgres-for-identity.md)
 
 *Administration*
 
 - [Configure authentication](how-to/admin/configure-authentication.md)
 - [Organize teams with projects](how-to/admin/organize-teams-with-projects.md)
+- [Map SSO groups to roles and projects](how-to/admin/map-sso-groups.md)
 - [Set default preferences for new users](how-to/admin/set-default-user-preferences.md)
 - [Use the ClickHouse service users](how-to/admin/use-clickhouse-service-users.md)
 

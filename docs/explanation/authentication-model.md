@@ -107,6 +107,10 @@ instead. The decision and its trade-offs are in
 [ADR-0004](../../docs-internal/adr/0004-embedded-sqlite-for-identity.md) and
 [ADR-0111](../../docs-internal/adr/0111-pluggable-identity-store-postgres.md).
 
+## Roles from SSO groups
+
+Each external method below has its own source for an account's *first* role. After that, the role belongs to Flare and an Admin manages it, unless you add SSO group mappings: rules that give a group a role on the whole instance or in a project. With whole-instance rules for a method, every sign-in sets the role again, so losing a group also loses the role. Project rules only manage the memberships they created. When the provider can't say which groups someone is in, Flare changes nothing rather than take access away by mistake. See [the how-to](../how-to/admin/map-sso-groups.md) and [ADR-0292](../../docs-internal/adr/0292-sso-group-mappings.md).
+
 ## Ingest API keys
 
 Separate from user accounts on purpose: an ingest API key authenticates a

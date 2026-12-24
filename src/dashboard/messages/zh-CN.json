@@ -4222,5 +4222,19 @@
 	"userDefaults_save": "保存",
 	"userDefaults_clear": "全部清除",
 	"userDefaults_updatedBy": "{user} 更新于 {time}",
-	"userDefaults_updated": "更新于 {time}"
+	"userDefaults_updated": "更新于 {time}",
+	"ssoGroups_title": "SSO 组映射",
+	"ssoGroups_description": "为身份提供商中某个组的所有成员授予角色，可作用于整个实例或单个项目。每次登录时生效。",
+	"ssoGroups_colMethod": "登录方式",
+	"ssoGroups_colGroup": "组",
+	"ssoGroups_colScope": "适用范围",
+	"ssoGroups_wholeInstance": "整个实例",
+	"ssoGroups_groupPlaceholderEntra": "组的对象 ID 或 App Role 值",
+	"ssoGroups_add": "添加映射",
+	"ssoGroups_delete": "删除映射",
+	"ssoGroups_empty": "暂无映射。角色在首次登录时设定，之后在用户表中管理。",
+	"ssoGroups_roleHint": "添加此映射后，{method} 的组会在每次登录时决定账户角色，并覆盖在用户表中设置的角色。不属于任何已映射组的账户将获得该登录方式的默认角色。",
+	"ssoGroups_confirmDelete": "删除“{group}”的映射？相关人员下次登录时将失去它授予的访问权限。",
+	"projectMembers_ssoHint": "由 SSO 组映射添加。在此更改角色会使该成员关系变为手动管理。",
+	"auditLogPage_viaSso": "通过 SSO"
 }

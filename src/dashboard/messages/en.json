@@ -4222,5 +4222,19 @@
 	"userDefaults_save": "Save",
 	"userDefaults_clear": "Clear all",
 	"userDefaults_updatedBy": "Updated {time} by {user}",
-	"userDefaults_updated": "Updated {time}"
+	"userDefaults_updated": "Updated {time}",
+	"ssoGroups_title": "SSO group mappings",
+	"ssoGroups_description": "Give a role to everyone in a group from your identity provider, on the whole instance or in one project. Applied every time someone signs in.",
+	"ssoGroups_colMethod": "Sign-in method",
+	"ssoGroups_colGroup": "Group",
+	"ssoGroups_colScope": "Applies to",
+	"ssoGroups_wholeInstance": "Whole instance",
+	"ssoGroups_groupPlaceholderEntra": "Group object ID or App Role value",
+	"ssoGroups_add": "Add mapping",
+	"ssoGroups_delete": "Delete mapping",
+	"ssoGroups_empty": "No mappings yet. Roles are set at first sign-in and managed in the Users table.",
+	"ssoGroups_roleHint": "With this mapping, {method} groups decide the account role at every sign-in, replacing roles set in the Users table. Accounts in no mapped group get the method's default role.",
+	"ssoGroups_confirmDelete": "Delete the mapping for \"{group}\"? People lose the access it gave the next time they sign in.",
+	"projectMembers_ssoHint": "Added by an SSO group mapping. Changing the role here makes the membership manual.",
+	"auditLogPage_viaSso": "via SSO"
 }
